@@ -1,0 +1,13 @@
+%% Diagrama de estados de una prenda
+stateDiagram-v2
+  [*] --> DRAFT : foto subida
+  [*] --> CANDIDATE : escaneo en tienda
+  DRAFT --> ACTIVE : el usuario confirma
+  CANDIDATE --> ACTIVE : «me lo he comprado»
+  DRAFT --> [*] : descartada o caduca (7 días)
+  CANDIDATE --> [*] : descartada o caduca (30 días)
+  ACTIVE --> IN_LAUNDRY : a lavar
+  IN_LAUNDRY --> ACTIVE : limpia
+  ACTIVE --> ARCHIVED : vendida, donada o perdida
+  ARCHIVED --> ACTIVE : restaurar
+  ARCHIVED --> [*] : eliminar

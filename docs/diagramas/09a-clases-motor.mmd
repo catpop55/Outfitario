@@ -1,0 +1,44 @@
+%% Diagrama de clases · Motor de recomendación
+classDiagram
+  direction TB
+  class OutfitEngine {
+    +generate(OutfitRequest) List~ScoredOutfit~
+    -filter(List~Garment~, Context)
+    -beamSearch(int k)
+    -diversify(double lambda)
+  }
+  class ScoringRule {
+    <<interface>>
+    +weight() double
+    +score(Candidate, Context) double
+    +explain(Candidate) List~String~
+  }
+  class ColorHarmonyRule
+  class FormalityRule
+  class StyleCoherenceRule
+  class PatternRule
+  class WeatherRule
+  class PersonalPreferenceRule
+  class RotationRule
+  class PreferenceLearner {
+    +learn(OutfitFeedback)
+    -extractFeatures(Outfit) Map
+  }
+  class GapAnalyzer {
+    +analyze(User) List~WardrobeGap~
+  }
+  class ShopAdvisor {
+    +evaluate(ShopScan) ShopVerdict
+  }
+  GapAnalyzer ..> OutfitEngine : simula prendas
+  ShopAdvisor ..> OutfitEngine : usa
+  ShopAdvisor ..> GapAnalyzer : usa
+  OutfitEngine o-- "7" ScoringRule
+  ScoringRule <|.. ColorHarmonyRule
+  ScoringRule <|.. FormalityRule
+  ScoringRule <|.. StyleCoherenceRule
+  ScoringRule <|.. PatternRule
+  ScoringRule <|.. WeatherRule
+  ScoringRule <|.. PersonalPreferenceRule
+  ScoringRule <|.. RotationRule
+  PersonalPreferenceRule ..> PreferenceLearner : lee pesos

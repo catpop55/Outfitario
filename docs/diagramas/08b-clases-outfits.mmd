@@ -1,0 +1,63 @@
+%% Diagrama de clases · Outfits, aprendizaje y modo tienda
+classDiagram
+  direction LR
+  class User {
+    -Long id
+  }
+  class Garment {
+    -Long id
+    -GarmentStatus status
+  }
+  class Outfit {
+    -String publicId
+    -OutfitSource source
+    -OutfitStatus status
+    -BigDecimal score
+    -Map scoreBreakdown
+    -String combinationHash
+    +addItem(Garment, Slot)
+    +save()
+    +discard()
+  }
+  class OutfitItem {
+    -Slot slot
+    -int layerOrder
+  }
+  class OutfitFeedback {
+    -FeedbackType type
+    -FeedbackReason reason
+    -Map features
+  }
+  class UserPreference {
+    -FeatureType featureType
+    -String featureKey
+    -BigDecimal weight
+    -int interactions
+    +apply(double signal)
+  }
+  class ShopScan {
+    -BigDecimal price
+    -BigDecimal compatibilityScore
+    -int newOutfitsCount
+    -Verdict verdict
+    -Decision decision
+  }
+  class WardrobeGap {
+    -GapType type
+    -int unlockCount
+    -BigDecimal priorityScore
+  }
+  class EssentialItem {
+    -String code
+    -int priority
+  }
+  User "1" *-- "0..*" Outfit
+  User "1" *-- "0..*" UserPreference
+  User "1" *-- "0..*" ShopScan
+  User "1" *-- "0..*" WardrobeGap
+  Outfit "1" *-- "2..*" OutfitItem
+  OutfitItem "*" --> "1" Garment
+  Outfit "1" o-- "0..*" OutfitFeedback
+  ShopScan "1" --> "0..1" Garment : candidata
+  ShopScan "1" o-- "0..*" Outfit
+  WardrobeGap "*" --> "0..1" EssentialItem

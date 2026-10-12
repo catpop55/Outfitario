@@ -1,0 +1,67 @@
+%% Modelo E-R · Perfil, avatar y armario
+erDiagram
+  direction LR
+  user_profiles {
+    bigint user_id PK, FK
+  }
+  user_photos {
+    bigint id PK
+    char public_id UK
+    bigint user_id FK
+  }
+  avatars {
+    bigint id PK
+    bigint user_id FK
+    bigint base_photo_id FK
+  }
+  garments {
+    bigint id PK
+    char public_id UK
+    bigint user_id FK
+    bigint category_id FK
+    bigint brand_id FK
+    bigint pattern_id FK
+    bigint material_id FK
+  }
+  garment_images {
+    bigint id PK
+    bigint garment_id FK
+  }
+  garment_colors {
+    bigint garment_id PK, FK
+    bigint color_id PK, FK
+  }
+  garment_styles {
+    bigint garment_id PK, FK
+    bigint style_id PK, FK
+  }
+  garment_seasons {
+    bigint garment_id PK, FK
+    varchar season PK
+  }
+  tags {
+    bigint id PK
+    bigint user_id FK
+  }
+  garment_tags {
+    bigint garment_id PK, FK
+    bigint tag_id PK, FK
+  }
+  users ||--o| user_profiles : "user_id"
+  users ||--o{ user_photos : "user_id"
+  users ||--o{ avatars : "user_id"
+  user_photos |o--o{ avatars : "base_photo_id"
+  users ||--o{ garments : "user_id"
+  categories ||--o{ garments : "category_id"
+  brands |o--o{ garments : "brand_id"
+  patterns |o--o{ garments : "pattern_id"
+  materials |o--o{ garments : "material_id"
+  garments ||--o{ garment_images : "garment_id"
+  garments ||--o{ garment_colors : "garment_id"
+  colors ||--o{ garment_colors : "color_id"
+  garments ||--o{ garment_styles : "garment_id"
+  styles ||--o{ garment_styles : "style_id"
+  garments ||--o{ garment_seasons : "garment_id"
+  users ||--o{ tags : "user_id"
+  garments ||--o{ garment_tags : "garment_id"
+  tags ||--o{ garment_tags : "tag_id"

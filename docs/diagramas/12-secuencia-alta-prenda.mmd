@@ -1,0 +1,34 @@
+%% Secuencia: añadir una prenda con foto y análisis de IA
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant A as Angular
+  participant GC as GarmentController
+  participant GS as GarmentService
+  participant IMG as ImageService
+  participant ST as Storage
+  participant AI as GarmentAnalyzer
+  participant DB as MySQL
+  U->>A: Hace una foto a la prenda
+  A->>A: Redimensiona a 2048 px y comprime
+  A->>GC: POST /garments (multipart)
+  GC->>GS: create(file, userId)
+  GS->>GS: Límite del plan y consentimiento IA
+  GS->>IMG: Valida tipo y tamaño, orienta, borra EXIF y GPS
+  IMG->>ST: Guarda ORIGINAL y THUMBNAIL privados
+  opt Recorte de fondo activado
+    GS->>IMG: removeBackground: CUTOUT
+  end
+  GS->>GS: Colores dominantes (k-means local)
+  alt IA activada y con cuota
+    GS->>AI: analyze(imagen 1024 px)
+    AI-->>GS: JSON validado con atributos
+  else Sin IA
+    GS->>GS: Valores por defecto + colores
+  end
+  GS->>DB: INSERT garment DRAFT, imágenes, colores
+  GC-->>A: 201 prenda con sugerencias
+  U->>A: Revisa y corrige los datos
+  A->>GC: PATCH /garments/{id}
+  GC->>GS: confirm(): status ACTIVE
+  GS-)GS: Evento: recalcular huecos (async)

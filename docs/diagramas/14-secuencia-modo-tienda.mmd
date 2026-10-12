@@ -1,0 +1,32 @@
+%% Secuencia: modo tienda
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant A as Angular
+  participant SC as ShopController
+  participant SS as ShopService
+  participant AI as GarmentAnalyzer
+  participant E as OutfitEngine
+  participant G as GapAnalyzer
+  participant DB as MySQL
+  U->>A: Foto de la prenda en la tienda (+ precio)
+  A->>SC: POST /shop-scans (multipart)
+  SC->>SS: scan(file, price)
+  SS->>SS: Comprueba el límite mensual
+  SS->>AI: analyze(imagen)
+  AI-->>SS: Atributos de la prenda
+  SS->>DB: INSERT garment CANDIDATE
+  SS->>E: Mejores outfits con la candidata
+  SS->>E: Outfits nuevos que desbloquea
+  SS->>SS: Busca prendas parecidas que ya tiene
+  SS->>G: ¿Cubre algún hueco?
+  SS->>SS: Veredicto y coste por uso
+  SS->>DB: INSERT shop_scan (caduca en 30 días)
+  SC-->>A: 201 veredicto, motivos y outfits
+  alt Lo compra
+    U->>A: Me lo he comprado
+    A->>SC: POST /shop-scans/{id}/purchase
+    SC->>SS: Candidata pasa a ACTIVE
+  else No lo compra
+    Note over SS,DB: Tarea nocturna borra escaneo e imagen
+  end

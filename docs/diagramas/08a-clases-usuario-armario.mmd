@@ -1,0 +1,87 @@
+%% Diagrama de clases · Usuario y armario
+classDiagram
+  direction LR
+  class User {
+    -Long id
+    -String publicId
+    -String email
+    -String passwordHash
+    -String displayName
+    -LocalDate birthDate
+    -FashionPreference fashionPreference
+    -UserStatus status
+    +isAdult() boolean
+    +isLocked() boolean
+  }
+  class UserProfile {
+    -Short heightCm
+    -BodyShape bodyShape
+    -Undertone skinUndertone
+    -ColorSeason colorSeason
+  }
+  class UserPhoto {
+    -String publicId
+    -PhotoType type
+    -String storageKey
+  }
+  class Avatar {
+    -AvatarType type
+    -String bodyTemplate
+    -String skinToneHex
+    -boolean active
+  }
+  class Garment {
+    -Long id
+    -String publicId
+    -String name
+    -int formality
+    -int warmth
+    -GarmentStatus status
+    -int timesWorn
+    -LocalDate lastWornOn
+    +confirm()
+    +markWorn(LocalDate)
+    +sendToLaundry()
+    +archive(ArchiveReason)
+  }
+  class GarmentImage {
+    -ImageType type
+    -String storageKey
+    -int widthPx
+    -int heightPx
+  }
+  class GarmentColor {
+    -int percentage
+    -String detectedHex
+    -boolean primary
+  }
+  class Color {
+    -String code
+    -String hex
+    -boolean neutral
+    +hue() double
+    +toLab() double[]
+  }
+  class Category {
+    -String code
+    -Slot slot
+    -int defaultFormality
+  }
+  class GarmentStatus {
+    <<enumeration>>
+    DRAFT
+    ACTIVE
+    IN_LAUNDRY
+    ARCHIVED
+    CANDIDATE
+  }
+  User "1" *-- "0..1" UserProfile
+  User "1" *-- "0..*" UserPhoto
+  User "1" *-- "0..*" Avatar
+  Avatar "*" --> "0..1" UserPhoto : foto base
+  User "1" *-- "0..*" Garment
+  Garment "1" *-- "0..3" GarmentImage
+  Garment "1" *-- "1..*" GarmentColor
+  GarmentColor "*" --> "1" Color
+  Garment "*" --> "1" Category
+  Garment ..> GarmentStatus

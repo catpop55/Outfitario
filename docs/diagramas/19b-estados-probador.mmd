@@ -1,0 +1,10 @@
+%% Diagrama de estados de una imagen del probador virtual
+stateDiagram-v2
+  direction LR
+  [*] --> PENDING
+  PENDING --> PROCESSING : enviada al proveedor
+  PROCESSING --> COMPLETED : imagen recibida
+  PROCESSING --> FAILED : error o tiempo agotado
+  FAILED --> [*] : se devuelve el crédito
+  COMPLETED --> EXPIRED : 30 días
+  EXPIRED --> [*]

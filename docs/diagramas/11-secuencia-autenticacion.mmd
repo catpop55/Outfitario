@@ -1,0 +1,31 @@
+%% Secuencia: registro, verificación, login y renovación de sesión
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant A as Angular (PWA)
+  participant C as AuthController
+  participant S as AuthService
+  participant DB as MySQL
+  participant M as Email
+  U->>A: Rellena el registro (+18, acepta términos)
+  A->>C: POST /auth/register
+  C->>S: register(dto) validado
+  S->>DB: INSERT users (hash BCrypt) y user_consents
+  S->>M: Enlace de verificación (token de un uso, 24 h)
+  C-->>A: 201 Created
+  U->>A: Abre el enlace del email
+  A->>C: POST /auth/verify-email
+  C->>S: verify(token): status ACTIVE
+  U->>A: Inicia sesión
+  A->>C: POST /auth/login
+  C->>S: authenticate(email, password)
+  S->>DB: Comprueba hash, intentos y bloqueo
+  S-->>C: access JWT 15 min + refresh 30 días
+  C-->>A: 200 accessToken + cookie refresh HttpOnly
+  Note over A: El access token vive solo en memoria
+  A->>C: GET /garments con Bearer
+  C-->>A: 401 cuando caduca
+  A->>C: POST /auth/refresh (cookie)
+  C->>S: rotate(refresh), detecta reutilización
+  C-->>A: 200 nuevo access + nueva cookie
+  A->>C: Reintenta la petición original

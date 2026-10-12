@@ -1,0 +1,23 @@
+%% Diagrama de actividad del motor de outfits
+flowchart LR
+  subgraph P1["1 · Preparar"]
+    direction TB
+    S(["Inicio"]) --> A["Cargar prendas ACTIVE,<br/>catálogos y pesos de gustos"]
+    A --> B["Filtrar por temporada o temperatura,<br/>formalidad de la ocasión y lavandería"]
+    B --> C{"¿Hay arriba + abajo<br/>o pieza única, y calzado?"}
+    C -- "No" --> X["Indicar qué falta y<br/>enlazar con «Qué me falta»"] --> F1(["Fin"])
+    C -- "Sí" --> D["Plantillas<br/>A: TOP + BOTTOM + FOOTWEAR<br/>B: ONE_PIECE + FOOTWEAR"]
+    D --> E["Búsqueda en haz: combinar<br/>hueco a hueco y conservar<br/>los K = 50 mejores parciales"]
+  end
+  subgraph P2["2 · Completar y puntuar"]
+    direction TB
+    F{"¿Menos de 16 °C<br/>o lluvia?"} -- "Sí" --> G["Añadir capa intermedia<br/>o prenda de abrigo"]
+    F -- "No" --> H
+    G --> H["Añadir complementos<br/>(máx. 2 accesorios)"]
+    H --> I["Reglas eliminatorias<br/>≤ 1 estampado llamativo<br/>salto de formalidad ≤ 2<br/>≤ 3 colores no neutros"]
+    I --> J["Puntuar 7 criterios ponderados"]
+    J --> K["Ordenar y diversificar (MMR)"]
+    K --> L["Redactar motivos y<br/>guardar como SUGGESTED"]
+    L --> F2(["Fin"])
+  end
+  P1 --> P2

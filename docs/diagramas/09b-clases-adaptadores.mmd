@@ -1,0 +1,38 @@
+%% Diagrama de clases · Puertos y adaptadores intercambiables
+classDiagram
+  direction LR
+  class GarmentAnalyzer {
+    <<interface>>
+    +analyze(byte[] image) GarmentAnalysis
+  }
+  class ClaudeGarmentAnalyzer
+  class ManualGarmentAnalyzer
+  class BackgroundRemover {
+    <<interface>>
+    +remove(byte[] image) byte[]
+  }
+  class RembgBackgroundRemover
+  class NoopBackgroundRemover
+  class TryOnProvider {
+    <<interface>>
+    +submit(TryOnJob) String
+    +status(String jobId) TryOnResult
+  }
+  class FashnTryOnProvider
+  class DisabledTryOnProvider
+  class StorageService {
+    <<interface>>
+    +put(String key, byte[] data, String mime)
+    +signedUrl(String key, Duration ttl) URI
+    +delete(String key)
+  }
+  class LocalStorageService
+  class S3StorageService
+  GarmentAnalyzer <|.. ClaudeGarmentAnalyzer
+  GarmentAnalyzer <|.. ManualGarmentAnalyzer
+  BackgroundRemover <|.. RembgBackgroundRemover
+  BackgroundRemover <|.. NoopBackgroundRemover
+  TryOnProvider <|.. FashnTryOnProvider
+  TryOnProvider <|.. DisabledTryOnProvider
+  StorageService <|.. LocalStorageService
+  StorageService <|.. S3StorageService

@@ -1,0 +1,15 @@
+# Secretos
+.env
+*.env.local
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+# Imágenes de desarrollo
+outfitario-uploads/
+# Copias de la base de datos (pueden contener datos personales)
+*.sql.gz
+backups/
+
+# Despliegue
+deploy/.env.prod

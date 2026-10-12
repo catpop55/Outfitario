@@ -1,0 +1,71 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+interface TokenResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+}
+
+/**
+ * Estado de la sesión con signals.
+ * El access token vive SOLO en memoria (nunca en localStorage, para que un XSS no pueda robarlo);
+ * al recargar la página se renueva con la cookie HttpOnly del refresh token.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthStore {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+
+  private readonly token = signal<string | null>(null);
+  private readonly roles = signal<string[]>([]);
+
+  readonly accessToken = this.token.asReadonly();
+  readonly isLoggedIn = computed(() => this.token() !== null);
+  readonly isAdmin = computed(() => this.roles().includes('ROLE_ADMIN'));
+
+  async login(email: string, password: string): Promise<void> {
+    const res = await firstValueFrom(
+      this.http.post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password }, { withCredentials: true }),
+    );
+    this.setToken(res.accessToken);
+  }
+
+  /** Pide un nuevo access token usando la cookie del refresh token. Devuelve false si la sesión caducó. */
+  async refresh(): Promise<boolean> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<TokenResponse>(`${environment.apiUrl}/auth/refresh`, {}, { withCredentials: true }),
+      );
+      this.setToken(res.accessToken);
+      return true;
+    } catch {
+      this.clear();
+      return false;
+    }
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post(`${environment.apiUrl}/auth/logout`, {}, { withCredentials: true }));
+    } finally {
+      this.clear();
+      await this.router.navigateByUrl('/auth/login');
+    }
+  }
+
+  private setToken(jwt: string): void {
+    this.token.set(jwt);
+    // Solo se leen los roles para pintar la interfaz; la autorización real la hace siempre el backend.
+    const payload = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    this.roles.set(Array.isArray(payload.roles) ? payload.roles : []);
+  }
+
+  private clear(): void {
+    this.token.set(null);
+    this.roles.set([]);
+  }
+}

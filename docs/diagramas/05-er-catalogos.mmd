@@ -1,0 +1,45 @@
+%% Modelo E-R · Catálogos
+erDiagram
+  direction LR
+  categories {
+    bigint id PK
+    bigint parent_id FK
+    varchar code UK
+  }
+  colors {
+    bigint id PK
+    varchar code UK
+  }
+  patterns {
+    bigint id PK
+    varchar code UK
+  }
+  materials {
+    bigint id PK
+    varchar code UK
+  }
+  styles {
+    bigint id PK
+    varchar code UK
+  }
+  occasions {
+    bigint id PK
+    varchar code UK
+  }
+  brands {
+    bigint id PK
+    varchar name UK
+  }
+  essential_items {
+    bigint id PK
+    varchar code UK
+    bigint category_id FK
+    bigint color_id FK
+    bigint pattern_id FK
+    bigint style_id FK
+  }
+  categories |o--o{ categories : "parent_id"
+  categories ||--o{ essential_items : "category_id"
+  colors |o--o{ essential_items : "color_id"
+  patterns |o--o{ essential_items : "pattern_id"
+  styles |o--o{ essential_items : "style_id"

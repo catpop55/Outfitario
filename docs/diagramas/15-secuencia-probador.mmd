@@ -1,0 +1,27 @@
+%% Secuencia: probador virtual asíncrono (Premium, fase 2)
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant A as Angular
+  participant TC as TryOnController
+  participant TS as TryOnService
+  participant Q as Tarea async
+  participant F as Proveedor
+  participant ST as Storage
+  participant DB as MySQL
+  U->>A: Pruébamelo
+  A->>TC: POST /outfits/{id}/try-on
+  TC->>TS: request()
+  TS->>TS: Premium, cuota y consentimiento
+  TS->>DB: INSERT tryon_renders PENDING
+  TC-->>A: 202 Accepted con renderId
+  TS-)Q: Lanza en segundo plano
+  Q->>F: Foto + prenda superior e inferior
+  F-->>Q: Imagen generada
+  Q->>Q: Marca visible "Generada con IA"
+  Q->>ST: Guarda privada, caduca en 30 días
+  Q->>DB: UPDATE status COMPLETED
+  loop Cada 3 s hasta terminar
+    A->>TC: GET /try-on/{renderId}
+  end
+  TC-->>A: 200 COMPLETED + URL firmada

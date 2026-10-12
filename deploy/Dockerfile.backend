@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------
+#  Outfitario · imagen del backend (se construye desde la raíz del repositorio)
+#  docker build -f deploy/Dockerfile.backend -t outfitario-backend .
+#  Plantilla para la fase de despliegue: no se ha podido probar en el
+#  equipo de desarrollo porque no tiene Docker instalado.
+# ---------------------------------------------------------------------
+
+# Etapa 1: compilar con el JDK y el wrapper de Maven del proyecto
+FROM eclipse-temurin:25-jdk AS build
+WORKDIR /app
+COPY backend/.mvn .mvn
+COPY backend/mvnw backend/pom.xml ./
+RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
+COPY backend/src src
+# Los tests ya se ejecutan en GitHub Actions antes de llegar aquí
+RUN ./mvnw -B -DskipTests package
+
+# Etapa 2: imagen final solo con el JRE (más pequeña y con menos superficie de ataque)
+FROM eclipse-temurin:25-jre
+RUN useradd --system --uid 10001 outfitario && mkdir -p /data/uploads && chown outfitario /data/uploads
+WORKDIR /app
+COPY --from=build /app/target/outfitario-backend-*.jar app.jar
+USER outfitario
+EXPOSE 8080
+ENV SPRING_PROFILES_ACTIVE=prod \
+    STORAGE_DIR=/data/uploads
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

@@ -1,0 +1,12 @@
+%% Arquitectura del frontend Angular
+flowchart TB
+  subgraph APP["Aplicación Angular 22 · componentes standalone + signals"]
+    direction LR
+    FEAT["features/ · rutas con carga diferida<br/>auth · wardrobe · outfits · shop<br/>insights · profile · admin"]
+    SH["shared/ · componentes reutilizables<br/>garment-card · outfit-canvas (avatar 2D)<br/>camera-capture · color-chip · score-badge"]
+    CORE["core/ · servicios únicos<br/>AuthStore (signals) · ApiClients<br/>authInterceptor · errorInterceptor<br/>authGuard · adminGuard · Transloco"]
+    FEAT --> SH
+    FEAT --> CORE
+  end
+  SW["Service Worker<br/>caché e instalación PWA"] --- APP
+  APP -- "HTTPS JSON + Bearer" --> BE["API REST Spring Boot"]

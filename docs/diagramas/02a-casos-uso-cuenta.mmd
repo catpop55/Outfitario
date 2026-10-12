@@ -1,0 +1,25 @@
+%% Casos de uso · Cuenta y privacidad
+flowchart LR
+  classDef actor fill:#2D1E3E,color:#ffffff,stroke:#2D1E3E,font-weight:bold
+  classDef uc fill:#F3EDF8,stroke:#5B3E7A,color:#1F1A24
+  classDef ucP fill:#FCEDE8,stroke:#C2553D,color:#1F1A24
+  classDef ext fill:#FFFFFF,stroke:#8A8494,color:#1F1A24,stroke-dasharray:4 3
+  INV["Invitado"]:::actor
+  USR["Usuario registrado"]:::actor
+  subgraph S["Outfitario · cuenta y privacidad"]
+    U1(["Registrarse (+18)"]):::uc
+    U2(["Verificar email"]):::uc
+    U3(["Iniciar y cerrar sesión"]):::uc
+    U4(["Recuperar contraseña"]):::uc
+    U5(["Consultar textos legales"]):::uc
+    U6(["Completar perfil de estilo y avatar"]):::uc
+    U7(["Gestionar consentimientos"]):::uc
+    U8(["Exportar mis datos (portabilidad)"]):::uc
+    U9(["Borrar mi cuenta y mis fotos"]):::uc
+  end
+  MAIL["Servicio de email"]:::ext
+  INV --- U1 & U3 & U4 & U5
+  USR --- U3 & U5 & U6 & U7 & U8 & U9
+  U1 -. "«include»" .-> U2
+  U2 --- MAIL
+  U4 --- MAIL

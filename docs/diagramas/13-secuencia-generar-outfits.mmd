@@ -1,0 +1,30 @@
+%% Secuencia: generar outfits y aprender de la respuesta
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant A as Angular
+  participant OC as OutfitController
+  participant OS as OutfitService
+  participant W as Weather
+  participant E as OutfitEngine
+  participant L as Learner
+  participant DB as MySQL
+  U->>A: Elige ocasión y día
+  A->>OC: POST /outfits/generate
+  OC->>OS: generate(request)
+  opt Clima activado
+    OS->>W: forecast(lat, lon, día), caché 1 h
+    W-->>OS: temperatura y lluvia
+  end
+  OS->>DB: Prendas ACTIVE y pesos de gustos
+  OS->>E: generate(contexto)
+  E->>E: Filtra, genera candidatos y aplica reglas
+  E->>E: Puntúa 7 criterios y diversifica
+  E-->>OS: 5 mejores con motivos
+  OS->>DB: INSERT outfits SUGGESTED
+  OC-->>A: 200 lista de outfits
+  A->>A: Dibuja cada outfit en el avatar
+  U->>A: Me gusta, no me gusta o me lo pongo
+  A->>OC: POST /outfits/{id}/feedback
+  OC->>L: learn(feedback)
+  L->>DB: INSERT feedback y UPSERT preferencias

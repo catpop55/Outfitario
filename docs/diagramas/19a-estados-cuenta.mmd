@@ -1,0 +1,10 @@
+%% Diagrama de estados de la cuenta de usuario
+stateDiagram-v2
+  direction LR
+  [*] --> PENDING_VERIFICATION : registro
+  PENDING_VERIFICATION --> ACTIVE : verifica el email
+  ACTIVE --> SUSPENDED : abuso
+  SUSPENDED --> ACTIVE : revisión
+  ACTIVE --> PENDING_DELETION : pide la baja
+  PENDING_DELETION --> ACTIVE : cancela (14 días)
+  PENDING_DELETION --> [*] : borrado físico

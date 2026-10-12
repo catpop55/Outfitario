@@ -1,0 +1,4 @@
+{
+  "wardrobe": { "title": "My wardrobe" },
+  "catalog": { "category": { "JEANS": "Jeans", "SHIRT": "Shirt" } }
+}

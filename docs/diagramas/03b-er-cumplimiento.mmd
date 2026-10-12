@@ -1,0 +1,32 @@
+%% Modelo E-R · Cumplimiento legal, ajustes y auditoría
+erDiagram
+  direction LR
+  legal_documents {
+    bigint id PK
+  }
+  user_consents {
+    bigint id PK
+    bigint user_id FK
+    bigint legal_document_id FK
+  }
+  user_settings {
+    bigint user_id PK, FK
+  }
+  audit_logs {
+    bigint id PK
+    bigint user_id FK
+  }
+  gdpr_requests {
+    bigint id PK
+    bigint user_id FK
+  }
+  notifications {
+    bigint id PK
+    bigint user_id FK
+  }
+  users ||--o{ user_consents : "user_id"
+  legal_documents |o--o{ user_consents : "legal_document_id"
+  users ||--o| user_settings : "user_id"
+  users |o--o{ audit_logs : "user_id"
+  users |o--o{ gdpr_requests : "user_id"
+  users ||--o{ notifications : "user_id"

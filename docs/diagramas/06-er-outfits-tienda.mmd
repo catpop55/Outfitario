@@ -1,0 +1,69 @@
+%% Modelo E-R · Outfits, modo tienda y aprendizaje
+erDiagram
+  direction LR
+  shop_scans {
+    bigint id PK
+    char public_id UK
+    bigint user_id FK
+    bigint candidate_garment_id FK
+  }
+  outfits {
+    bigint id PK
+    char public_id UK
+    bigint user_id FK
+    bigint occasion_id FK
+    bigint shop_scan_id FK
+  }
+  outfit_items {
+    bigint outfit_id PK, FK
+    bigint garment_id PK, FK
+  }
+  outfit_feedback {
+    bigint id PK
+    bigint user_id FK
+    bigint outfit_id FK
+  }
+  user_preferences {
+    bigint id PK
+    bigint user_id FK
+  }
+  calendar_entries {
+    bigint id PK
+    bigint user_id FK
+    bigint outfit_id FK
+    bigint occasion_id FK
+  }
+  tryon_renders {
+    bigint id PK
+    char public_id UK
+    bigint user_id FK
+    bigint outfit_id FK
+    bigint user_photo_id FK
+  }
+  wardrobe_gaps {
+    bigint id PK
+    bigint user_id FK
+    bigint essential_item_id FK
+    bigint occasion_id FK
+    bigint resolved_garment_id FK
+  }
+  users ||--o{ shop_scans : "user_id"
+  garments |o--o{ shop_scans : "candidate_garment_id"
+  users ||--o{ outfits : "user_id"
+  occasions |o--o{ outfits : "occasion_id"
+  shop_scans |o--o{ outfits : "shop_scan_id"
+  outfits ||--o{ outfit_items : "outfit_id"
+  garments ||--o{ outfit_items : "garment_id"
+  users ||--o{ outfit_feedback : "user_id"
+  outfits |o--o{ outfit_feedback : "outfit_id"
+  users ||--o{ user_preferences : "user_id"
+  users ||--o{ calendar_entries : "user_id"
+  outfits |o--o{ calendar_entries : "outfit_id"
+  occasions |o--o{ calendar_entries : "occasion_id"
+  users ||--o{ tryon_renders : "user_id"
+  outfits |o--o{ tryon_renders : "outfit_id"
+  user_photos ||--o{ tryon_renders : "user_photo_id"
+  users ||--o{ wardrobe_gaps : "user_id"
+  essential_items |o--o{ wardrobe_gaps : "essential_item_id"
+  occasions |o--o{ wardrobe_gaps : "occasion_id"
+  garments |o--o{ wardrobe_gaps : "resolved_garment_id"

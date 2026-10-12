@@ -1,0 +1,28 @@
+%% Casos de uso · Armario, outfits y modo tienda
+flowchart LR
+  classDef actor fill:#2D1E3E,color:#ffffff,stroke:#2D1E3E,font-weight:bold
+  classDef uc fill:#F3EDF8,stroke:#5B3E7A,color:#1F1A24
+  classDef ucP fill:#FCEDE8,stroke:#C2553D,color:#1F1A24
+  classDef ext fill:#FFFFFF,stroke:#8A8494,color:#1F1A24,stroke-dasharray:4 3
+  USR["Usuario registrado"]:::actor
+  subgraph S["Outfitario · armario y estilismo"]
+    U1(["Añadir prenda con foto"]):::uc
+    U2(["Revisar datos sugeridos"]):::uc
+    U3(["Gestionar armario<br/>editar · lavandería · archivar"]):::uc
+    U4(["Generar outfits por ocasión"]):::uc
+    U5(["Valorar outfit<br/>me gusta · no · me lo pongo"]):::uc
+    U6(["Ver qué falta en el armario"]):::uc
+    U7(["Modo tienda:<br/>¿combina con lo que tengo?"]):::uc
+    U8(["Ver estadísticas de estilo"]):::uc
+    U9(["Planificar looks en el calendario · F2"]):::uc
+    I1(["Analizar imagen de prenda"]):::uc
+    I2(["Consultar previsión del tiempo"]):::uc
+  end
+  IA["Servicio de IA de visión"]:::ext
+  MET["Servicio meteorológico"]:::ext
+  USR --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9
+  U1 -. "«include»" .-> I1
+  U7 -. "«include»" .-> I1
+  U4 -. "«extend» si el clima está activado" .-> I2
+  I1 --- IA
+  I2 --- MET

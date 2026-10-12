@@ -1,0 +1,19 @@
+%% Flujo de trabajo con Git y GitHub Actions
+flowchart LR
+  subgraph DEV["1 · Desarrollar"]
+    direction TB
+    A["Issue en GitHub Projects"] --> B["Rama feature/…"] --> C["Commits convencionales<br/>feat: · fix: · docs:"] --> D["Pull Request a main"]
+  end
+  subgraph CI["2 · Integración continua"]
+    direction TB
+    E1["Backend: mvn verify<br/>tests + cobertura"]
+    E2["Frontend: lint, test y build"]
+    E3["Seguridad: Dependabot<br/>y secret scanning"]
+    F{"¿Todo en verde?<br/>si no, se corrige en la rama"}
+    E1 & E2 & E3 --> F
+  end
+  subgraph REL["3 · Publicar"]
+    direction TB
+    G["Merge a main"] --> H["Etiqueta vX.Y.Z<br/>+ CHANGELOG"] --> I["Despliegue"]
+  end
+  DEV --> CI --> REL

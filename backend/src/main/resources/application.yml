@@ -1,0 +1,80 @@
+# =====================================================================
+#  Outfitario · configuración común (los secretos llegan por variables de
+#  entorno o por el fichero .env, que NUNCA se sube a GitHub)
+# =====================================================================
+spring:
+  application:
+    name: outfitario-backend
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3308}/${DB_NAME:outfitario}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: ${DB_USER:outfitario_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # el esquema lo crea Flyway, Hibernate solo lo comprueba
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+outfitario:
+  security:
+    jwt-secret: ${JWT_SECRET}      # Base64 de al menos 32 bytes aleatorios
+    access-token-minutes: 15
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  storage:
+    local-dir: ${STORAGE_DIR:../outfitario-uploads}
+  ai:
+    provider: ${AI_PROVIDER:manual}  # manual (gratis) | claude
+    model: ${AI_MODEL:claude-opus-5-5}
+
+---
+# Perfil de desarrollo: datos de demo y trazas detalladas
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3308}/${DB_NAME:outfitario}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+logging:
+  level:
+    com.outfitario: DEBUG
+
+---
+# Perfil de producción: conexión cifrada obligatoria
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME:outfitario}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8&sslMode=REQUIRED
+springdoc:
+  api-docs:
+    enabled: false        # en producción no se publica la documentación de la API
+  swagger-ui:
+    enabled: false

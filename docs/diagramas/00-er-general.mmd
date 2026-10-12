@@ -1,0 +1,42 @@
+%% Modelo E-R conceptual de las entidades principales
+---
+config:
+  themeVariables:
+    fontSize: 26px
+---
+erDiagram
+  direction LR
+  users ||--o| user_profiles : "user_id"
+  users ||--o{ user_photos : "user_id"
+  users ||--o{ avatars : "user_id"
+  user_photos |o--o{ avatars : "base_photo_id"
+  users ||--o{ user_consents : "user_id"
+  users ||--o{ garments : "user_id"
+  categories ||--o{ garments : "category_id"
+  categories |o--o{ categories : "parent_id"
+  garments ||--o{ garment_colors : "garment_id"
+  colors ||--o{ garment_colors : "color_id"
+  garments ||--o{ garment_styles : "garment_id"
+  styles ||--o{ garment_styles : "style_id"
+  users ||--o{ outfits : "user_id"
+  occasions |o--o{ outfits : "occasion_id"
+  shop_scans |o--o{ outfits : "shop_scan_id"
+  outfits ||--o{ outfit_items : "outfit_id"
+  garments ||--o{ outfit_items : "garment_id"
+  users ||--o{ outfit_feedback : "user_id"
+  outfits |o--o{ outfit_feedback : "outfit_id"
+  users ||--o{ user_preferences : "user_id"
+  users ||--o{ shop_scans : "user_id"
+  garments |o--o{ shop_scans : "candidate_garment_id"
+  users ||--o{ wardrobe_gaps : "user_id"
+  essential_items |o--o{ wardrobe_gaps : "essential_item_id"
+  occasions |o--o{ wardrobe_gaps : "occasion_id"
+  garments |o--o{ wardrobe_gaps : "resolved_garment_id"
+  categories ||--o{ essential_items : "category_id"
+  colors |o--o{ essential_items : "color_id"
+  styles |o--o{ essential_items : "style_id"
+  users ||--o{ tryon_renders : "user_id"
+  outfits |o--o{ tryon_renders : "outfit_id"
+  user_photos ||--o{ tryon_renders : "user_photo_id"
+  users ||--o{ subscriptions : "user_id"
+  plans ||--o{ subscriptions : "plan_id"

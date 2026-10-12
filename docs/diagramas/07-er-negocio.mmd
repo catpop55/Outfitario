@@ -1,0 +1,40 @@
+%% Modelo E-R · Negocio y plataforma
+erDiagram
+  direction LR
+  plans {
+    bigint id PK
+    varchar code UK
+  }
+  plan_entitlements {
+    bigint plan_id PK, FK
+    varchar entitlement_code PK
+  }
+  subscriptions {
+    bigint id PK
+    bigint user_id FK
+    bigint plan_id FK
+  }
+  payments {
+    bigint id PK
+    bigint subscription_id FK
+    varchar provider_payment_id UK
+  }
+  usage_counters {
+    bigint user_id PK, FK
+    varchar metric_code PK
+    char period PK
+  }
+  feature_flags {
+    bigint id PK
+    varchar code UK
+  }
+  ai_requests {
+    bigint id PK
+    bigint user_id FK
+  }
+  plans ||--o{ plan_entitlements : "plan_id"
+  users ||--o{ subscriptions : "user_id"
+  plans ||--o{ subscriptions : "plan_id"
+  subscriptions ||--o{ payments : "subscription_id"
+  users ||--o{ usage_counters : "user_id"
+  users |o--o{ ai_requests : "user_id"

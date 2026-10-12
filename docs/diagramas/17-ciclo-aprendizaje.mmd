@@ -1,0 +1,13 @@
+%% Ciclo de aprendizaje de los gustos del usuario
+flowchart TB
+  O["Onboarding: estilos y colores favoritos"] -- "pesos EXPLICIT iniciales" --> E
+  A["Outfit sugerido"] --> B{"Reacción del usuario"}
+  B -- "Me lo pongo +2,0" --> C
+  B -- "Guardar +1,5" --> C
+  B -- "Me gusta +1,0" --> C
+  B -- "Ignorar −0,2" --> C
+  B -- "No me gusta −1,5" --> C
+  C["Extraer rasgos del outfit<br/>colores, pares de colores, estilos,<br/>categorías, estampados, pares de prendas"] --> D["Actualizar cada peso<br/>w ← w · 0,98 + 0,1 · señal<br/>(limitado a ±3)"]
+  D --> E[("user_preferences")]
+  E --> F["Regla PersonalPreference<br/>en la siguiente generación"]
+  F --> A

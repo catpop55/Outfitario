@@ -1,0 +1,31 @@
+%% Casos de uso · Premium, administración y sistema
+flowchart LR
+  classDef actor fill:#2D1E3E,color:#ffffff,stroke:#2D1E3E,font-weight:bold
+  classDef uc fill:#F3EDF8,stroke:#5B3E7A,color:#1F1A24
+  classDef ucP fill:#FCEDE8,stroke:#C2553D,color:#1F1A24
+  classDef ext fill:#FFFFFF,stroke:#8A8494,color:#1F1A24,stroke-dasharray:4 3
+  PRE["Usuario Premium"]:::actor
+  USR["Usuario registrado"]:::actor
+  ADM["Administrador"]:::actor
+  SYS["Sistema<br/>(temporizador)"]:::actor
+  subgraph S["Outfitario · funciones avanzadas y operación"]
+    P1(["Probarme un outfit con mi foto"]):::ucP
+    P2(["Ver estadísticas avanzadas"]):::ucP
+    P3(["Gestionar mi suscripción · F2"]):::ucP
+    A1(["Gestionar catálogos"]):::uc
+    A2(["Gestionar usuarios"]):::uc
+    A3(["Activar o desactivar funciones"]):::uc
+    A4(["Ver métricas y costes de IA"]):::uc
+    S1(["Borrar escaneos y borradores caducados"]):::uc
+    S2(["Recalcular huecos del armario"]):::uc
+    S3(["Ejecutar bajas y plazos RGPD"]):::uc
+    S4(["Caducar imágenes del probador"]):::uc
+  end
+  TRY["Servicio de probador virtual"]:::ext
+  PAY["Pasarela de pago"]:::ext
+  PRE -- "es un" --> USR
+  PRE --- P1 & P2 & P3
+  ADM --- A1 & A2 & A3 & A4
+  SYS --- S1 & S2 & S3 & S4
+  P1 --- TRY
+  P3 --- PAY

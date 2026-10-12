@@ -1,0 +1,34 @@
+%% Mapa de navegación de la aplicación Angular
+---
+config:
+  themeVariables:
+    fontSize: 21px
+---
+flowchart LR
+  classDef pub fill:#FFFFFF,stroke:#8A8494,color:#1F1A24
+  classDef auth fill:#F3EDF8,stroke:#5B3E7A,color:#1F1A24
+  classDef prem fill:#FCEDE8,stroke:#C2553D,color:#1F1A24
+  subgraph PUB["Zona pública"]
+    direction TB
+    LAND["/ presentación"]:::pub --> LOGIN["/auth/login"]:::pub
+    LAND --> REG["/auth/registro"]:::pub --> VER["/auth/verificar"]:::pub
+    LAND --> LEG["/legal/…"]:::pub
+  end
+  subgraph PRIV["Zona privada · requiere sesión"]
+    direction LR
+    ONB["/onboarding"]:::auth --> HOME
+    HOME["/inicio<br/>outfit del día"]:::auth
+    HOME --> ARM["/armario"]:::auth --> NEW["/armario/nueva"]:::auth
+    ARM --> PDET["/armario/:id"]:::auth
+    HOME --> OUT["/outfits"]:::auth --> GEN["/outfits/generar"]:::auth
+    OUT --> ODET["/outfits/:id"]:::auth --> TRY["/outfits/:id/probador"]:::prem
+    HOME --> SHOP["/tienda"]:::auth --> SRES["/tienda/:id"]:::auth
+    HOME --> INS["/insights"]:::auth
+    HOME --> CAL["/calendario · F2"]:::auth
+    HOME --> PER["/perfil"]:::auth --> PRIVC["/perfil/privacidad"]:::auth
+    PER --> AV["/perfil/avatar"]:::auth
+    PER --> AJ["/perfil/ajustes"]:::auth
+    PER --> PLAN["/perfil/plan · F2"]:::prem
+    HOME --> ADM["/admin · ROLE_ADMIN"]:::auth
+  end
+  PUB --> PRIV

@@ -1,0 +1,37 @@
+%% Modelo E-R · Usuarios y sesiones
+erDiagram
+  direction LR
+  users {
+    bigint id PK
+    char public_id UK
+    varchar email UK
+  }
+  roles {
+    bigint id PK
+    varchar name UK
+  }
+  user_roles {
+    bigint user_id PK, FK
+    bigint role_id PK, FK
+  }
+  user_identities {
+    bigint id PK
+    bigint user_id FK
+  }
+  refresh_tokens {
+    bigint id PK
+    bigint user_id FK
+    char token_hash UK
+    bigint replaced_by_id FK
+  }
+  verification_tokens {
+    bigint id PK
+    bigint user_id FK
+    char token_hash UK
+  }
+  users ||--o{ user_roles : "user_id"
+  roles ||--o{ user_roles : "role_id"
+  users ||--o{ user_identities : "user_id"
+  users ||--o{ refresh_tokens : "user_id"
+  refresh_tokens |o--o{ refresh_tokens : "replaced_by_id"
+  users ||--o{ verification_tokens : "user_id"

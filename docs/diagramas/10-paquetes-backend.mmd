@@ -1,0 +1,30 @@
+%% Organización en paquetes del backend (por funcionalidad)
+flowchart LR
+  ROOT["com.outfitario"]
+  subgraph F["Paquetes funcionales"]
+    direction TB
+    AUTH["auth · registro, login, JWT, refresh"]
+    USR["user · perfil, ajustes, consentimientos, RGPD"]
+    AVA["avatar · fotos personales, avatar 2D"]
+    CAT["catalog · categorías, colores, estilos, ocasiones"]
+    WAR["wardrobe · prendas, imágenes, colores"]
+    OUT["outfit · generación, feedback, calendario"]
+    REC["recommendation · motor, reglas, aprendizaje, huecos"]
+    SHOP["shop · modo tienda"]
+    TRY["tryon · probador virtual asíncrono"]
+    BIL["billing · planes, límites, suscripciones"]
+    ADM["admin · catálogos, flags, métricas"]
+  end
+  subgraph T["Paquetes transversales"]
+    direction TB
+    CFG["config · seguridad, CORS, OpenAPI, async"]
+    COM["common · errores RFC 9457, paginación, utilidades"]
+    INT["integration · ai, storage, imaging, mail, weather, payments"]
+  end
+  subgraph CAPAS["Capas dentro de cada paquete funcional"]
+    direction TB
+    C1["web · Controller + DTO"] --> C2["service · reglas de negocio"] --> C3["repository · JpaRepository"] --> C4["domain · @Entity + enums"]
+  end
+  ROOT --> F
+  ROOT --> T
+  F --> CAPAS

@@ -1,0 +1,28 @@
+%% Planificación temporal (diagrama de Gantt)
+gantt
+  title Outfitario · primer trimestre 2026-2027
+  dateFormat YYYY-MM-DD
+  axisFormat %d/%m
+  section Análisis
+  Requisitos, BD y diagramas          :a1, 2026-10-13, 12d
+  Bocetos de pantallas                :a2, 2026-10-20, 6d
+  section Base
+  Proyectos, Flyway y GitHub          :b1, 2026-10-26, 4d
+  Autenticación y consentimientos     :b2, after b1, 7d
+  section Armario
+  API de prendas e imágenes           :c1, 2026-11-06, 7d
+  Análisis IA y colores               :c2, after c1, 6d
+  Pantallas del armario               :c3, 2026-11-09, 10d
+  section Outfits
+  Motor de outfits                    :d1, 2026-11-19, 9d
+  Feedback y aprendizaje              :d2, after d1, 4d
+  Avatar 2D y vista de outfit         :d3, 2026-11-23, 8d
+  section Funciones
+  Qué me falta                        :e1, 2026-12-02, 4d
+  Modo tienda                         :e2, after e1, 5d
+  Exportar y borrar cuenta            :e3, 2026-12-04, 3d
+  section Cierre
+  Pruebas                             :f1, 2026-12-07, 8d
+  Despliegue de la demo               :f2, 2026-12-11, 3d
+  Memoria y presentación              :f3, 2026-12-11, 7d
+  Entrega orientativa                 :milestone, m1, 2026-12-18, 0d
