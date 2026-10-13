@@ -1,11 +1,16 @@
 package com.outfitario.auth;
 
+import com.outfitario.user.FashionPreference;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -13,6 +18,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -24,12 +30,14 @@ public class AuthController {
 
     private final AuthService authService;
     private final RefreshTokenService refreshTokens;
+    private final RegistrationService registration;
     private final List<String> allowedOrigins;
 
-    public AuthController(AuthService authService, RefreshTokenService refreshTokens,
+    public AuthController(AuthService authService, RefreshTokenService refreshTokens, RegistrationService registration,
                           @Value("${outfitario.cors.allowed-origins}") List<String> allowedOrigins) {
         this.authService = authService;
         this.refreshTokens = refreshTokens;
+        this.registration = registration;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -37,6 +45,37 @@ public class AuthController {
                                @NotBlank @Size(max = 128) String password) {}
 
     public record TokenResponse(String accessToken, String tokenType, long expiresIn) {}
+
+    /** Términos y privacidad se aceptan de forma expresa; los consentimientos opcionales van aparte (RGPD). */
+    public record RegisterRequest(@NotBlank @Email @Size(max = 254) String email,
+                                  @NotBlank @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH) String password,
+                                  @NotBlank @Size(max = 60) String displayName,
+                                  @NotNull @Past LocalDate birthDate,
+                                  @NotNull FashionPreference fashionPreference,
+                                  @NotNull @AssertTrue Boolean acceptTerms,
+                                  @NotNull @AssertTrue Boolean acceptPrivacy,
+                                  Boolean consentAiAnalysis,
+                                  Boolean consentPersonalization) {}
+
+    public record RegisterResponse(boolean verificationRequired) {}
+
+    public record VerifyEmailRequest(@NotBlank @Size(max = 100) String token) {}
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RegisterResponse register(@Valid @RequestBody RegisterRequest r,
+                                     @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
+        RegistrationService.RegisterResult result = registration.register(new RegistrationService.RegisterCommand(
+                r.email(), r.password(), r.displayName(), r.birthDate(), r.fashionPreference(),
+                Boolean.TRUE.equals(r.consentAiAnalysis()), Boolean.TRUE.equals(r.consentPersonalization()), userAgent));
+        return new RegisterResponse(result.verificationRequired());
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        registration.verifyEmail(request.token());
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request,

@@ -10,6 +10,18 @@ interface TokenResponse {
   expiresIn: number;
 }
 
+export interface RegisterData {
+  email: string;
+  password: string;
+  displayName: string;
+  birthDate: string;
+  fashionPreference: 'MENSWEAR' | 'WOMENSWEAR' | 'BOTH';
+  acceptTerms: boolean;
+  acceptPrivacy: boolean;
+  consentAiAnalysis: boolean;
+  consentPersonalization: boolean;
+}
+
 /**
  * Estado de la sesión con signals.
  * El access token vive SOLO en memoria (nunca en localStorage, para que un XSS no pueda robarlo);
@@ -32,6 +44,18 @@ export class AuthStore {
       this.http.post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password }, { withCredentials: true }),
     );
     this.setToken(res.accessToken);
+  }
+
+  /** Crea la cuenta. Devuelve true si hay que confirmar el email antes de poder entrar. */
+  async register(data: RegisterData): Promise<boolean> {
+    const res = await firstValueFrom(
+      this.http.post<{ verificationRequired: boolean }>(`${environment.apiUrl}/auth/register`, data),
+    );
+    return res.verificationRequired;
+  }
+
+  async verifyEmail(token: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/verify-email`, { token }));
   }
 
   /** Pide un nuevo access token usando la cookie del refresh token. Devuelve false si la sesión caducó. */

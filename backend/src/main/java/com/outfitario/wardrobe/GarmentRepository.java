@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface GarmentRepository extends JpaRepository<Garment, Long> {
@@ -16,13 +19,21 @@ public interface GarmentRepository extends JpaRepository<Garment, Long> {
     @Query("""
             select g from Garment g
             where g.user.publicId = :userPublicId
-              and (:status is null or g.status = :status)
+              and g.status in :statuses
               and (:categoryCode is null or g.category.code = :categoryCode)
             """)
     Page<Garment> search(@Param("userPublicId") String userPublicId,
-                         @Param("status") GarmentStatus status,
+                         @Param("statuses") Collection<GarmentStatus> statuses,
                          @Param("categoryCode") String categoryCode,
                          Pageable pageable);
 
     Optional<Garment> findByPublicIdAndUser_PublicId(String publicId, String userPublicId);
+
+    /** Prendas de un usuario en ciertos estados (el motor de outfits solo usa las ACTIVE). */
+    @EntityGraph(attributePaths = {"category", "pattern"})
+    List<Garment> findByUser_IdAndStatusIn(Long userId, Collection<GarmentStatus> statuses);
+
+    List<Garment> findByStatusAndCreatedAtBefore(GarmentStatus status, Instant before);
+
+    List<Garment> findByUser_IdAndPublicIdIn(Long userId, Collection<String> publicIds);
 }

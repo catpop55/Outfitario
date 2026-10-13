@@ -1,4 +1,353 @@
 {
-  "wardrobe": { "title": "Mi armario" },
-  "catalog": { "category": { "JEANS": "Vaqueros", "SHIRT": "Camisa" } }
+  "wardrobe": {
+    "title": "Mi armario"
+  },
+  "catalog": {
+    "category": {
+      "TOPS": "Parte de arriba",
+      "MIDLAYERS": "Capa intermedia",
+      "BOTTOMS": "Parte de abajo",
+      "ONE_PIECES": "Pieza única",
+      "OUTERWEAR": "Prenda de abrigo",
+      "FOOTWEAR": "Calzado",
+      "BAGS": "Bolso",
+      "HEADWEAR": "Para la cabeza",
+      "ACCESSORIES": "Complemento",
+      "TSHIRT": "Camiseta",
+      "LONGSLEEVE_TSHIRT": "Camiseta de manga larga",
+      "POLO": "Polo",
+      "SHIRT": "Camisa",
+      "BLOUSE": "Blusa",
+      "TANK_TOP": "Camiseta de tirantes",
+      "CROP_TOP": "Top corto",
+      "SPORTS_TOP": "Camiseta deportiva",
+      "SWEATER": "Jersey",
+      "CARDIGAN": "Chaqueta de punto",
+      "SWEATSHIRT": "Sudadera",
+      "HOODIE": "Sudadera con capucha",
+      "VEST": "Chaleco",
+      "OVERSHIRT": "Sobrecamisa",
+      "JEANS": "Vaqueros",
+      "CHINOS": "Chinos",
+      "TAILORED_TROUSERS": "Pantalón de vestir",
+      "JOGGERS": "Pantalón jogger",
+      "CARGO_PANTS": "Pantalón cargo",
+      "SHORTS": "Pantalón corto",
+      "SKIRT_MINI": "Minifalda",
+      "SKIRT_MIDI": "Falda midi",
+      "LEGGINGS": "Mallas",
+      "CASUAL_DRESS": "Vestido informal",
+      "COCKTAIL_DRESS": "Vestido de cóctel",
+      "EVENING_GOWN": "Vestido de noche",
+      "JUMPSUIT": "Mono",
+      "BLAZER": "Americana",
+      "SUIT_JACKET": "Chaqueta de traje",
+      "DENIM_JACKET": "Cazadora vaquera",
+      "LEATHER_JACKET": "Chaqueta de cuero",
+      "BOMBER_JACKET": "Cazadora bomber",
+      "TRENCH_COAT": "Gabardina",
+      "WOOL_COAT": "Abrigo de paño",
+      "PUFFER_JACKET": "Plumífero",
+      "PARKA": "Parka",
+      "RAINCOAT": "Chubasquero",
+      "SNEAKERS": "Zapatillas",
+      "RUNNING_SHOES": "Zapatillas de correr",
+      "LOAFERS": "Mocasines",
+      "OXFORD_SHOES": "Zapatos oxford",
+      "CHELSEA_BOOTS": "Botines chelsea",
+      "ANKLE_BOOTS": "Botines",
+      "TALL_BOOTS": "Botas altas",
+      "HIGH_HEELS": "Zapatos de tacón",
+      "BALLET_FLATS": "Bailarinas",
+      "SANDALS": "Sandalias",
+      "HANDBAG": "Bolso de mano",
+      "TOTE_BAG": "Bolso tote",
+      "CROSSBODY_BAG": "Bandolera",
+      "BACKPACK": "Mochila",
+      "CLUTCH": "Cartera de mano",
+      "CAP": "Gorra",
+      "BEANIE": "Gorro",
+      "HAT": "Sombrero",
+      "BELT": "Cinturón",
+      "SCARF": "Bufanda",
+      "TIE": "Corbata",
+      "SUNGLASSES": "Gafas de sol",
+      "WATCH": "Reloj",
+      "JEWELRY": "Joyería"
+    },
+    "color": {
+      "BLACK": "Negro",
+      "CHARCOAL": "Gris marengo",
+      "GREY": "Gris",
+      "LIGHT_GREY": "Gris claro",
+      "WHITE": "Blanco",
+      "OFF_WHITE": "Blanco roto",
+      "BEIGE": "Beis",
+      "CAMEL": "Camel",
+      "BROWN": "Marrón",
+      "KHAKI": "Caqui",
+      "OLIVE": "Verde oliva",
+      "NAVY": "Azul marino",
+      "DENIM_BLUE": "Azul vaquero",
+      "LIGHT_BLUE": "Celeste",
+      "BLUE": "Azul",
+      "TURQUOISE": "Turquesa",
+      "MINT": "Verde menta",
+      "GREEN": "Verde",
+      "BOTTLE_GREEN": "Verde botella",
+      "LAVENDER": "Lavanda",
+      "PURPLE": "Morado",
+      "FUCHSIA": "Fucsia",
+      "PINK": "Rosa",
+      "RED": "Rojo",
+      "BURGUNDY": "Granate",
+      "CORAL": "Coral",
+      "ORANGE": "Naranja",
+      "MUSTARD": "Mostaza",
+      "YELLOW": "Amarillo",
+      "TERRACOTTA": "Terracota",
+      "GOLD": "Dorado",
+      "SILVER": "Plateado"
+    },
+    "pattern": {
+      "SOLID": "Liso",
+      "TEXTURED": "Texturizado",
+      "PINSTRIPE": "Raya diplomática",
+      "HERRINGBONE": "Espiga",
+      "STRIPES": "Rayas",
+      "CHECKS": "Cuadros",
+      "HOUNDSTOOTH": "Pata de gallo",
+      "POLKA_DOTS": "Lunares",
+      "GEOMETRIC": "Geométrico",
+      "GRAPHIC_PRINT": "Estampado gráfico",
+      "FLORAL": "Flores",
+      "ANIMAL_PRINT": "Animal print",
+      "CAMOUFLAGE": "Camuflaje",
+      "PAISLEY": "Cachemir",
+      "TIE_DYE": "Tie-dye"
+    },
+    "material": {
+      "COTTON": "Algodón",
+      "LINEN": "Lino",
+      "DENIM": "Tela vaquera",
+      "WOOL": "Lana",
+      "CASHMERE": "Cachemira",
+      "KNIT": "Punto",
+      "SILK": "Seda",
+      "SATIN": "Satén",
+      "POLYESTER": "Poliéster",
+      "VISCOSE": "Viscosa",
+      "LEATHER": "Piel",
+      "FAUX_LEATHER": "Polipiel",
+      "SUEDE": "Ante",
+      "CORDUROY": "Pana",
+      "FLEECE": "Forro polar",
+      "DOWN": "Plumón",
+      "TECHNICAL": "Tejido técnico",
+      "CANVAS": "Lona"
+    },
+    "style": {
+      "CASUAL": "Casual",
+      "SMART_CASUAL": "Smart casual",
+      "BUSINESS": "Oficina",
+      "FORMAL": "Formal",
+      "STREETWEAR": "Urbano",
+      "ATHLEISURE": "Deportivo",
+      "MINIMALIST": "Minimalista",
+      "CLASSIC": "Clásico",
+      "BOHEMIAN": "Bohemio",
+      "ROCK": "Rock",
+      "PREPPY": "Preppy",
+      "ROMANTIC": "Romántico",
+      "VINTAGE": "Vintage"
+    },
+    "occasion": {
+      "CASUAL_DAY": "Día a día",
+      "UNIVERSITY": "Clase",
+      "WORK_CASUAL": "Trabajo informal",
+      "WORK_OFFICE": "Oficina",
+      "JOB_INTERVIEW": "Entrevista de trabajo",
+      "DATE": "Cita",
+      "PARTY_NIGHT": "Fiesta",
+      "FAMILY_GATHERING": "Reunión familiar",
+      "WEDDING_GUEST": "Boda (invitado)",
+      "FORMAL_EVENT": "Evento formal",
+      "TRAVEL": "Viaje",
+      "BEACH": "Playa",
+      "SPORT": "Deporte"
+    },
+    "unknownCode": "Alguno de los valores elegidos no existe."
+  },
+  "season": {
+    "SPRING": "Primavera",
+    "SUMMER": "Verano",
+    "AUTUMN": "Otoño",
+    "WINTER": "Invierno"
+  },
+  "slot": {
+    "TOP": "Arriba",
+    "MIDLAYER": "Capa intermedia",
+    "BOTTOM": "Abajo",
+    "ONE_PIECE": "Pieza única",
+    "OUTERWEAR": "Abrigo",
+    "FOOTWEAR": "Calzado",
+    "BAG": "Bolso",
+    "HEADWEAR": "Cabeza",
+    "ACCESSORY": "Complemento"
+  },
+  "status": {
+    "DRAFT": "Sin terminar",
+    "ACTIVE": "En el armario",
+    "IN_LAUNDRY": "En la lavadora",
+    "ARCHIVED": "Archivada",
+    "CANDIDATE": "Vista en tienda"
+  },
+  "formality": {
+    "1": "Deportivo",
+    "2": "Informal",
+    "3": "Smart casual",
+    "4": "Arreglado",
+    "5": "De etiqueta"
+  },
+  "warmth": {
+    "1": "Muy fresca",
+    "2": "Fresca",
+    "3": "Entretiempo",
+    "4": "Abrigada",
+    "5": "Muy abrigada"
+  },
+  "error": {
+    "generic": "Algo ha ido mal. Inténtalo de nuevo en un momento.",
+    "network": "No hay conexión con el servidor. ¿Está arrancado el backend?",
+    "validation": "Revisa los campos marcados.",
+    "invalidState": "Esa acción no se puede hacer ahora mismo."
+  },
+  "image": {
+    "invalidSize": "La foto pesa demasiado (máximo 10 MB).",
+    "unsupportedFormat": "Ese archivo no es una foto válida. Usa una imagen JPG o PNG.",
+    "unreadable": "No se ha podido leer la foto. Prueba con otra.",
+    "tooLarge": "La foto tiene una resolución demasiado grande."
+  },
+  "photo": {
+    "notAnImage": "Ese archivo no es una imagen.",
+    "canvasUnavailable": "Tu navegador no permite preparar la foto.",
+    "compressFailed": "No se ha podido preparar la foto. Prueba con otra."
+  },
+  "garment": {
+    "notFound": "Esa prenda no existe o ya se ha borrado.",
+    "notAGarment": "En la foto no parece haber una prenda de ropa.",
+    "categoryRequired": "Elige qué tipo de prenda es antes de guardarla.",
+    "wornInFuture": "No puedes marcar una fecha futura.",
+    "notInWardrobe": "Primero guarda la prenda en tu armario.",
+    "invalidStatusChange": "Ese cambio de estado no está permitido."
+  },
+  "form": {
+    "colorRequired": "Elige al menos un color.",
+    "seasonRequired": "Elige al menos una temporada."
+  },
+  "auth": {
+    "invalidCredentials": "Email o contraseña incorrectos.",
+    "temporarilyLocked": "Demasiados intentos fallidos. Por seguridad, espera 15 minutos y vuelve a probar.",
+    "weakPassword": "La contraseña debe tener al menos 12 caracteres y no puede ser de las más comunes (prueba con una frase).",
+    "passwordContainsPersonalData": "La contraseña no puede contener tu email ni tu nombre.",
+    "underage": "Outfitario es solo para mayores de 18 años.",
+    "invalidBirthDate": "Revisa la fecha de nacimiento.",
+    "emailTaken": "Ya hay una cuenta con ese email. ¿Quieres iniciar sesión?",
+    "invalidToken": "El enlace no es válido o ha caducado. Vuelve a registrarte para recibir otro.",
+    "wrongPassword": "La contraseña actual no es correcta."
+  },
+  "register": {
+    "nameRequired": "Dinos cómo te llamamos.",
+    "emailInvalid": "Escribe un email válido.",
+    "birthDateRequired": "Indica tu fecha de nacimiento.",
+    "acceptRequired": "Para crear la cuenta tienes que aceptar los términos y la política de privacidad."
+  },
+  "profile": {
+    "nameRequired": "El nombre no puede quedar vacío."
+  },
+  "consent": {
+    "notEditable": "Ese permiso no se puede cambiar desde aquí."
+  },
+  "user": {
+    "notFound": "No encontramos tu cuenta. Vuelve a iniciar sesión."
+  },
+  "reason": {
+    "color": {
+      "allNeutrals": "Todo en colores neutros: una base que nunca falla",
+      "neutralsWithAccent": "Neutros con un toque de {{a}}",
+      "monochrome": "Monocromático: {{a}} y {{b}} son de la misma familia",
+      "analogous": "Colores vecinos: {{a}} y {{b}} combinan con suavidad",
+      "complementary": "Contraste complementario entre {{a}} y {{b}}",
+      "triadic": "Combinación atrevida (triádica) de {{a}} y {{b}}",
+      "clash": "Mucho contraste entre {{a}} y {{b}}"
+    },
+    "style": {
+      "coherent": "Estilo coherente: {{a}}"
+    },
+    "formality": {
+      "fitsOccasion": "Formalidad adecuada para: {{a}}"
+    },
+    "weather": {
+      "layerForCold": "Con abrigo para unos {{a}} °C",
+      "temperature": "Pensado para unos {{a}} °C",
+      "season": "Adecuado para el {{a}}"
+    },
+    "pattern": {
+      "statement": "Un solo estampado protagonista: {{a}}"
+    },
+    "taste": {
+      "matches": "Se parece a lo que te gusta"
+    },
+    "rotation": {
+      "forgotten": "Recupera algo que no usas hace tiempo ({{a}})"
+    },
+    "shop": {
+      "newOutfits": "Te daría {{a}} outfits nuevos con lo que ya tienes",
+      "fewOutfits": "Solo combina en {{a}} outfits con tu armario",
+      "highCompatibility": "Encaja muy bien con tu armario ({{a}}/100)",
+      "lowCompatibility": "Combina poco con tu armario ({{a}}/100)",
+      "coversGap": "Cubre un básico que te falta ({{a}}, {{b}})",
+      "similar": "Ya tienes algo casi igual ({{a}})",
+      "lowCostPerUse": "Saldría a unos {{a}} € por puesta",
+      "highCostPerUse": "Saldría caro: unos {{a}} € por puesta"
+    }
+  },
+  "criteria": {
+    "color": "Color",
+    "taste": "Tus gustos",
+    "formality": "Formalidad",
+    "style": "Estilo",
+    "pattern": "Estampados",
+    "weather": "Tiempo",
+    "rotation": "Variedad"
+  },
+  "feedbackReason": {
+    "COLORS": "Los colores",
+    "STYLE": "El estilo",
+    "FORMALITY": "La formalidad",
+    "WEATHER": "No va con el tiempo",
+    "COMFORT": "Es incómodo",
+    "NOT_MY_STYLE": "No es mi estilo",
+    "REPEATED": "Lo he llevado hace poco",
+    "OTHER": "Otro motivo"
+  },
+  "outfit": {
+    "notFound": "Ese outfit ya no existe.",
+    "garmentNotUsable": "Esa prenda no se puede usar en outfits (está sin terminar o archivada)."
+  },
+  "verdict": {
+    "RECOMMENDED": "Buena compra",
+    "CONSIDER": "Piénsatelo",
+    "NOT_RECOMMENDED": "Mejor no"
+  },
+  "shop": {
+    "notFound": "Ese análisis ya no existe.",
+    "alreadyDecided": "Ya decidiste sobre esta prenda."
+  },
+  "gap": {
+    "notFound": "Ese básico no existe."
+  },
+  "shopForm": {
+    "photoRequired": "Primero haz (o elige) una foto de la prenda."
+  }
 }

@@ -21,6 +21,7 @@ spring:
       ddl-auto: validate          # el esquema lo crea Flyway, Hibernate solo lo comprueba
     properties:
       hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 100   # carga colores, estilos e imágenes por lotes (evita N+1)
   flyway:
     locations: classpath:db/migration
   servlet:
@@ -45,6 +46,9 @@ outfitario:
     access-token-minutes: 15
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}   # para los enlaces de los emails
+  auth:
+    email-verification: ${EMAIL_VERIFICATION:true}   # la cuenta se activa con el enlace enviado por email
   storage:
     local-dir: ${STORAGE_DIR:../outfitario-uploads}
   ai:
@@ -64,6 +68,11 @@ spring:
 logging:
   level:
     com.outfitario: DEBUG
+outfitario:
+  auth:
+    # En desarrollo no hay servidor de correo: las cuentas nuevas quedan activas al momento.
+    # (Con true, el enlace de verificación aparece en el log del backend.)
+    email-verification: ${EMAIL_VERIFICATION:false}
 
 ---
 # Perfil de producción: conexión cifrada obligatoria
