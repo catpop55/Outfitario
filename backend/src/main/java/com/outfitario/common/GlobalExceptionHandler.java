@@ -1,17 +1,19 @@
 package com.outfitario.common;
 
+import com.outfitario.integration.imaging.ImageProcessor.InvalidImageException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.net.URI;
@@ -35,9 +37,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(pd);
     }
 
+    /** Foto de más de 10 MB: se rechaza antes de leerla entera. */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(problem(HttpStatus.CONTENT_TOO_LARGE, "payload-too-large", "image.invalidSize"));
+    }
+
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail notFound(NotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "not-found", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidImageException.class)
+    ProblemDetail invalidImage(InvalidImageException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-image", ex.getMessage());
+    }
+
+    @ExceptionHandler(DomainException.class)
+    ProblemDetail businessRule(DomainException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule", ex.getMessage());
     }
 
     @ExceptionHandler({BadCredentialsException.class, DisabledException.class})

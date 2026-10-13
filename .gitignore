@@ -5,6 +5,9 @@
 .DS_Store
 Thumbs.db
 .idea/
+# Ficheros de bloqueo de LibreOffice/Word mientras un documento está abierto
+.~lock.*#
+~$*
 # Imágenes de desarrollo
 outfitario-uploads/
 # Copias de la base de datos (pueden contener datos personales)

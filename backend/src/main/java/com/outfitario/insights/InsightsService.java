@@ -1,0 +1,202 @@
+package com.outfitario.insights;
+
+import com.outfitario.catalog.Color;
+import com.outfitario.catalog.EssentialItem;
+import com.outfitario.catalog.EssentialItemRepository;
+import com.outfitario.catalog.Slot;
+import com.outfitario.common.NotFoundException;
+import com.outfitario.outfit.OutfitSimulator;
+import com.outfitario.outfit.OutfitSimulator.Simulation;
+import com.outfitario.outfit.OutfitSimulator.Snapshot;
+import com.outfitario.recommendation.ColorMath;
+import com.outfitario.recommendation.OutfitEngine;
+import com.outfitario.recommendation.PreferenceModel;
+import com.outfitario.user.FashionPreference;
+import com.outfitario.user.User;
+import com.outfitario.user.UserRepository;
+import com.outfitario.wardrobe.Garment;
+import com.outfitario.wardrobe.GarmentColor;
+import com.outfitario.wardrobe.GarmentDtos.GarmentResponse;
+import com.outfitario.wardrobe.GarmentMapper;
+import com.outfitario.wardrobe.Season;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+/**
+ * «Qué me falta» (apartado 7.9): en lugar de decir «te falta una camisa blanca» a secas, simula cada prenda básica
+ * en el armario del usuario y cuenta los outfits nuevos que permitiría. También calcula la cobertura de ocasiones
+ * y las prendas olvidadas.
+ */
+@Service
+@RequiredArgsConstructor
+public class InsightsService {
+
+    private static final int MAX_GAPS = 5;
+    /** Por debajo de esta distancia CIEDE2000 dos colores son «el mismo» a efectos de armario. */
+    public static final double SAME_COLOR_DELTA_E = 10;
+    private static final int FORGOTTEN_DAYS = 90;
+
+    public record GapDto(String code, String categoryCode, Slot slot, String colorCode, String colorHex,
+                         String patternCode, String styleCode, int priority, int newOutfits,
+                         List<String> coversOccasions, double priorityScore) {}
+
+    public record OccasionCoverageDto(String code, boolean covered, Double bestScore) {}
+
+    private final OutfitSimulator simulator;
+    private final EssentialItemRepository essentials;
+    private final WardrobeGapRepository gaps;
+    private final UserRepository users;
+    private final GarmentMapper garmentMapper;
+    private final Clock clock;
+
+    /** Los 5 básicos que más outfits nuevos desbloquearían, ordenados por prioridad. */
+    @Transactional
+    public List<GapDto> gaps(String userPublicId) {
+        User user = user(userPublicId);
+        Snapshot snapshot = simulator.snapshot(user);
+        Map<String, Double> coverage = simulator.coverage(snapshot);
+        Set<String> dismissed = new HashSet<>();
+        gaps.findByUserIdAndStatus(user.getId(), WardrobeGap.DISMISSED)
+                .forEach(g -> dismissed.add(g.getEssentialItem().getCode()));
+
+        record Scored(EssentialItem item, Simulation simulation, List<String> uncovered, double priority) {}
+        List<Scored> scored = new ArrayList<>();
+        for (EssentialItem b : essentials.findByActiveTrue()) {
+            if (dismissed.contains(b.getCode()) || !suits(b, user.getFashionPreference()) || owns(snapshot.garments(), b)) {
+                continue;
+            }
+            OutfitEngine.Item virtual = virtualItem(b);
+            Simulation sim = simulator.simulate(snapshot, virtual);
+            List<String> uncovered = sim.occasions().stream().filter(o -> coverage.get(o) == null).toList();
+            double affinity = 0.5 + PreferenceModel.affinity(PreferenceModel.features(List.of(virtual)), snapshot.preferences());
+            // prioridad = desbloquea × (6 − prioridad del básico)/5 × (1 + 0,3·ocasión sin cubrir) × afinidad
+            double priority = sim.newOutfits() * (6 - b.getPriority()) / 5.0 * (1 + (uncovered.isEmpty() ? 0 : 0.3)) * affinity;
+            if (sim.newOutfits() > 0 || !uncovered.isEmpty()) {
+                // + nº de ocasiones nuevas: un básico que permite vestirse para algo nuevo nunca queda con prioridad 0
+                scored.add(new Scored(b, sim, uncovered, priority + uncovered.size()));
+            }
+        }
+        List<Scored> top = scored.stream()
+                .sorted(Comparator.comparingDouble(Scored::priority).reversed())
+                .limit(MAX_GAPS)
+                .toList();
+
+        // Se guardan (wardrobe_gaps) para poder descartarlos y para estadísticas
+        Instant now = Instant.now(clock);
+        gaps.deleteByUserIdAndStatus(user.getId(), WardrobeGap.OPEN);
+        for (Scored s : top) {
+            WardrobeGap gap = new WardrobeGap();
+            gap.setUserId(user.getId());
+            gap.setEssentialItem(s.item());
+            gap.setUnlockCount(s.simulation().newOutfits());
+            gap.setPriorityScore(BigDecimal.valueOf(Math.min(9999, s.priority())).setScale(2, RoundingMode.HALF_UP));
+            gap.setComputedAt(now);
+            gaps.save(gap);
+        }
+        return top.stream().map(s -> {
+            EssentialItem b = s.item();
+            return new GapDto(b.getCode(), b.getCategory().getCode(), b.getCategory().getSlot(),
+                    b.getColor() == null ? null : b.getColor().getCode(),
+                    b.getColor() == null ? null : b.getColor().getHex(),
+                    b.getPattern() == null ? null : b.getPattern().getCode(),
+                    b.getStyle() == null ? null : b.getStyle().getCode(),
+                    b.getPriority(), s.simulation().newOutfits(), s.uncovered(),
+                    Math.round(s.priority() * 100) / 100.0);
+        }).toList();
+    }
+
+    /** «No me interesa»: ese básico deja de proponerse. */
+    @Transactional
+    public void dismiss(String userPublicId, String essentialCode) {
+        User user = user(userPublicId);
+        EssentialItem b = essentials.findByCode(essentialCode).orElseThrow(() -> new NotFoundException("gap.notFound"));
+        WardrobeGap gap = gaps.findByUserIdAndStatus(user.getId(), WardrobeGap.OPEN).stream()
+                .filter(g -> g.getEssentialItem().getId().equals(b.getId()))
+                .findFirst()
+                .orElseGet(() -> {
+                    WardrobeGap g = new WardrobeGap();
+                    g.setUserId(user.getId());
+                    g.setEssentialItem(b);
+                    return g;
+                });
+        gap.setStatus(WardrobeGap.DISMISSED);
+        gap.setComputedAt(Instant.now(clock));
+        gaps.save(gap);
+    }
+
+    /** Para qué ocasiones puede vestirse hoy el usuario y con qué nota. */
+    @Transactional(readOnly = true)
+    public List<OccasionCoverageDto> occasions(String userPublicId) {
+        Snapshot snapshot = simulator.snapshot(user(userPublicId));
+        return simulator.coverage(snapshot).entrySet().stream()
+                .map(e -> new OccasionCoverageDto(e.getKey(), e.getValue() != null, e.getValue()))
+                .toList();
+    }
+
+    /** Prendas olvidadas: sin usar desde hace 90 días (o nunca, si llevan más de 90 días en el armario). */
+    @Transactional(readOnly = true)
+    public List<GarmentResponse> underused(String userPublicId) {
+        Snapshot snapshot = simulator.snapshot(user(userPublicId));
+        LocalDate limit = snapshot.today().minusDays(FORGOTTEN_DAYS);
+        Instant createdLimit = Instant.now(clock).minus(FORGOTTEN_DAYS, ChronoUnit.DAYS);
+        return snapshot.garments().stream()
+                .filter(g -> g.getLastWornOn() == null
+                        ? g.getCreatedAt() != null && g.getCreatedAt().isBefore(createdLimit)
+                        : g.getLastWornOn().isBefore(limit))
+                .map(garmentMapper::toResponse)
+                .toList();
+    }
+
+    /** ¿Ya tiene una prenda ACTIVE de la misma categoría y del mismo color (ΔE2000 < 10)? */
+    public static boolean owns(List<Garment> wardrobe, EssentialItem b) {
+        return wardrobe.stream()
+                .filter(g -> g.getCategory().getId().equals(b.getCategory().getId()))
+                .anyMatch(g -> b.getColor() == null || sameColor(primaryColor(g), b.getColor()));
+    }
+
+    public static boolean sameColor(Color a, Color b) {
+        return a != null && b != null
+                && ColorMath.deltaE2000(ColorMath.lab(a.getHex()), ColorMath.lab(b.getHex())) < SAME_COLOR_DELTA_E;
+    }
+
+    public static Color primaryColor(Garment g) {
+        return g.getColors().stream()
+                .max(Comparator.comparing(GarmentColor::isPrimary).thenComparingInt(GarmentColor::getPercentage))
+                .map(GarmentColor::getColor)
+                .orElse(null);
+    }
+
+    /** ¿Encaja el básico con el tipo de moda que quiere ver el usuario? */
+    public static boolean suits(EssentialItem b, FashionPreference preference) {
+        return switch (b.getTarget()) {
+            case "MENSWEAR" -> preference != FashionPreference.WOMENSWEAR;
+            case "WOMENSWEAR" -> preference != FashionPreference.MENSWEAR;
+            default -> true;
+        };
+    }
+
+    /** Prenda «virtual» con los atributos del básico (id negativo para no chocar con prendas reales). */
+    private static OutfitEngine.Item virtualItem(EssentialItem b) {
+        Color c = b.getColor();
+        return new OutfitEngine.Item(-b.getId(), b.getCategory().getSlot(), b.getCategory().getCode(),
+                b.getFormality(), b.getWarmth(),
+                c == null ? null : c.getCode(), c == null ? null : c.getHex(), c != null && c.isNeutral(),
+                b.getPattern() == null ? 0 : b.getPattern().getBoldness(),
+                b.getPattern() == null ? null : b.getPattern().getCode(),
+                b.getStyle() == null ? Set.of() : Set.of(b.getStyle().getCode()),
+                EnumSet.allOf(Season.class), null);
+    }
+
+    private User user(String userPublicId) {
+        return users.findByPublicId(userPublicId).orElseThrow(() -> new NotFoundException("user.notFound"));
+    }
+}

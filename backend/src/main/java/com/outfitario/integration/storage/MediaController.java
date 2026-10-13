@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.UncheckedIOException;
 import java.time.Duration;
 
 /** Sirve imágenes privadas solo con una URL firmada y vigente (en producción las sirve S3 con URL prefirmada). */
@@ -26,11 +27,17 @@ public class MediaController {
         if (!signedUrls.isValid(key, exp, sig)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
+        byte[] body;
+        try {
+            body = storage.get(key);
+        } catch (UncheckedIOException e) {
+            return ResponseEntity.notFound().build();   // la imagen se borró (prenda eliminada)
+        }
         MediaType type = key.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok()
                 .contentType(type)
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePrivate())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(storage.get(key));
+                .body(body);
     }
 }

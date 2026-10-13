@@ -41,7 +41,12 @@ public final class ColorMath {
     /** sRGB (D65) → CIELAB. */
     public static Lab lab(String hex) {
         int[] c = rgb(hex);
-        double r = linear(c[0]), g = linear(c[1]), b = linear(c[2]);
+        return lab(c[0], c[1], c[2]);
+    }
+
+    /** sRGB (0-255 por canal) → CIELAB. */
+    public static Lab lab(int red, int green, int blue) {
+        double r = linear(red), g = linear(green), b = linear(blue);
         double x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
         double y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
         double z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;

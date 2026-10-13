@@ -1,1 +1,610 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Estilos globales de Outfitario (guía de estilo: apartado 8.6 de la documentación).
+ * Aquí van los colores y las piezas reutilizables (botones, chips, campos, tarjetas, barra inferior);
+ * cada pantalla solo añade su maquetación en su propio `styles`.
+ * Se usan las fuentes del sistema: no se descarga ninguna fuente externa (privacidad/RGPD y velocidad).
+ */
+
+:root {
+  --c-primary: #5b3e7a;
+  --c-primary-dark: #2d1e3e;
+  --c-accent: #c2553d;
+  --c-accent-dark: #a5432e;
+  --c-text: #1f1a24;
+  --c-text-2: #6b6375;
+  --c-bg: #fbfafc;
+  --c-surface: #ffffff;
+  --c-border: #e4ddea;
+  --c-border-strong: #cfc4da;
+  --c-success: #2e7d32;
+  --c-error: #c62828;
+  --c-error-bg: #fdecea;
+  --c-warning: #7a5c00;
+  --c-warning-bg: #fff6e0;
+
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+  --tap: 44px; /* tamaño mínimo de cualquier zona que se pueda pulsar */
+  --tabbar-h: 62px;
+  --shadow: 0 2px 8px rgb(45 30 62 / 8%);
+  --shadow-lg: 0 8px 24px rgb(45 30 62 / 22%);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  color: var(--c-primary-dark);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--c-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+/* Oculta un texto a la vista pero lo deja para los lectores de pantalla */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Logo ---------- */
+.logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--c-primary);
+  text-decoration: none;
+
+  span {
+    color: var(--c-accent);
+  }
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 10px 20px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-m);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: var(--c-primary);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--c-primary-dark);
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+
+  &:hover:not(:disabled) {
+    background: rgb(91 62 122 / 8%);
+  }
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ---------- Chips (filtros) ---------- */
+.chip {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+
+  /* Amplía la zona táctil hasta 44 px sin que el chip se vea más grande */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  &:hover {
+    border-color: var(--c-primary);
+  }
+
+  &.on {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #fff;
+  }
+}
+
+/* ---------- Formularios ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--c-primary-dark);
+  }
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: var(--radius-m);
+  background: var(--c-surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &::placeholder {
+    color: #9a92a3;
+  }
+
+  &:hover {
+    border-color: var(--c-text-2);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px rgb(91 62 122 / 22%);
+  }
+
+  /* Angular añade ng-invalid y ng-touched cuando el usuario sale del campo y el valor no es válido */
+  &.ng-invalid.ng-touched {
+    border-color: var(--c-error);
+  }
+}
+
+/* ---------- Avisos y tarjetas ---------- */
+.alert {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-m);
+  font-size: 14px;
+}
+
+.alert-error {
+  border: 1px solid rgb(198 40 40 / 25%);
+  background: var(--c-error-bg);
+  color: var(--c-error);
+}
+
+.card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-l);
+  background: var(--c-surface);
+}
+
+/* ---------- Barra de navegación inferior ---------- */
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+.tab {
+  flex: 1;
+  max-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--c-text-2);
+  text-decoration: none;
+  cursor: pointer;
+
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &.active {
+    color: var(--c-primary);
+    font-weight: 700;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+/* ---------- Botón flotante (añadir) ---------- */
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom));
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+
+  &:hover {
+    background: var(--c-accent-dark);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  /* El input de fichero está oculto: el foco del teclado se marca en el botón entero */
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--c-primary);
+    outline-offset: 3px;
+  }
+}
+
+/* Quien tenga activado "reducir movimiento" en su sistema no ve animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Estructura de las pantallas privadas ---------- */
+.page {
+  display: block;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom));
+}
+
+.page-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px max(16px, calc((100% - 960px) / 2 + 16px));
+  border-bottom: 1px solid var(--c-border);
+  background: rgb(251 250 252 / 92%);
+  backdrop-filter: blur(8px);
+
+  .btn {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--c-primary);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.section-title {
+  margin: 24px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+}
+
+.btn-accent {
+  background: var(--c-accent);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--c-accent-dark);
+  }
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: var(--c-error);
+  color: var(--c-error);
+
+  &:hover:not(:disabled) {
+    background: var(--c-error-bg);
+  }
+}
+
+.alert-info {
+  border: 1px solid #e0d6ec;
+  background: #f4eff9;
+  color: var(--c-primary-dark);
+}
+
+.alert-success {
+  border: 1px solid rgb(46 125 50 / 25%);
+  background: #e8f5e9;
+  color: var(--c-success);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 50%;
+}
+
+select.input {
+  appearance: none;
+  padding-right: 40px;
+  background: var(--c-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6375' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 18px;
+}
+
+textarea.input {
+  min-height: 88px;
+  resize: vertical;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--c-primary);
+}
+
+/* Capa que bloquea la pantalla mientras se sube y analiza una foto */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(45 30 62 / 60%);
+  color: #fff;
+  text-align: center;
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  border: 4px solid rgb(255 255 255 / 35%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner-dark {
+  border-color: var(--c-border);
+  border-top-color: var(--c-primary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Aviso breve que desaparece solo */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  z-index: 40;
+  max-width: min(92vw, 420px);
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  background: var(--c-primary-dark);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+}
+
+/* ---------- Pantallas de acceso (login, registro, verificación) ---------- */
+.auth-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px 16px;
+  background: linear-gradient(180deg, #f1ebf6 0%, var(--c-bg) 55%);
+
+  > p {
+    margin: 0;
+    color: var(--c-text-2);
+    text-align: center;
+  }
+}
+
+.auth-brand {
+  text-align: center;
+
+  .logo {
+    font-size: 36px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--c-text-2);
+  }
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 24px;
+  box-shadow: var(--shadow);
+
+  h1 {
+    margin-bottom: 20px;
+    font-size: 22px;
+  }
+
+  form {
+    display: grid;
+    gap: 16px;
+  }
+}
+
+.auth-small {
+  font-size: 12px !important;
+}
+
+/* Casilla con texto largo (consentimientos) */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--c-primary);
+  }
+
+  small {
+    display: block;
+    color: var(--c-text-2);
+  }
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-error);
+}

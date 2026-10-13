@@ -9,11 +9,33 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login-page').then(m => m.LoginPage),
   },
   {
+    path: 'auth/registro',
+    loadComponent: () => import('./features/auth/register-page').then(m => m.RegisterPage),
+  },
+  {
+    path: 'auth/verificar',
+    loadComponent: () => import('./features/auth/verify-email-page').then(m => m.VerifyEmailPage),
+  },
+  {
+    path: 'legal/:doc',
+    loadComponent: () => import('./features/legal/legal-page').then(m => m.LegalPage),
+  },
+  {
+    // Pantallas privadas: comparten la barra de navegación inferior (Shell)
     path: '',
     canActivate: [authGuard],
+    loadComponent: () => import('./core/layout/shell').then(m => m.Shell),
     children: [
-      { path: 'inicio', loadComponent: () => import('./features/wardrobe/wardrobe-page').then(m => m.WardrobePage) },
+      { path: 'inicio', loadComponent: () => import('./features/home/home-page').then(m => m.HomePage) },
       { path: 'armario', loadComponent: () => import('./features/wardrobe/wardrobe-page').then(m => m.WardrobePage) },
+      {
+        path: 'armario/:id',
+        loadComponent: () => import('./features/wardrobe/garment-detail-page').then(m => m.GarmentDetailPage),
+      },
+      { path: 'outfits', loadComponent: () => import('./features/outfits/outfits-page').then(m => m.OutfitsPage) },
+      { path: 'tienda', loadComponent: () => import('./features/shop/shop-page').then(m => m.ShopPage) },
+      { path: 'que-me-falta', loadComponent: () => import('./features/insights/gaps-page').then(m => m.GapsPage) },
+      { path: 'perfil', loadComponent: () => import('./features/profile/profile-page').then(m => m.ProfilePage) },
       {
         path: 'admin',
         canActivate: [adminGuard],
