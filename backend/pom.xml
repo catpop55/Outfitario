@@ -40,7 +40,7 @@
 		<dependency>
 			<groupId>com.anthropic</groupId>
 			<artifactId>anthropic-java</artifactId>
-			<version>2.71.0</version>
+			<version>3.6.0</version>
 		</dependency>
 		<!-- Redimensionado y miniaturas (re-codifica la imagen y elimina EXIF) -->
 		<dependency>
