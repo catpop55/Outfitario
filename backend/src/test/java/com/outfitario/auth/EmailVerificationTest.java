@@ -1,6 +1,7 @@
 package com.outfitario.auth;
 
 import com.outfitario.integration.mail.MailSender;
+import com.outfitario.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,10 @@ class EmailVerificationTest {
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    UserRepository users;
+    @Autowired
+    JdbcTemplate jdbc;
 
     @Test
     void laCuentaSeActivaConElEnlaceDelEmailYElEnlaceSoloSirveUnaVez() throws Exception {
@@ -82,5 +88,26 @@ class EmailVerificationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.verificationRequired").value(true));
         assertThat(Inbox.MESSAGES).singleElement().asString().contains("Ya tienes una cuenta", "demo@outfitario.test");
+    }
+
+    @Test
+    void unaCuentaSinVerificarSeBorraALos7DiasYElEmailQuedaLibre() throws Exception {
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"nunca@ejemplo.test","password":"una frase segura de verdad","displayName":"Nora",
+                         "birthDate":"1999-07-20","fashionPreference":"BOTH","acceptTerms":true,"acceptPrivacy":true}"""))
+                .andExpect(status().isCreated());
+        String count = "SELECT COUNT(*) FROM users WHERE email = 'nunca@ejemplo.test'";
+
+        // Con 6 días todavía no se borra
+        jdbc.update("UPDATE users SET created_at = NOW(6) - INTERVAL 6 DAY WHERE email = 'nunca@ejemplo.test'");
+        users.deleteUnverifiedCreatedBefore(java.time.Instant.now().minus(java.time.Duration.ofDays(7)));
+        assertThat(jdbc.queryForObject(count, Integer.class)).isEqualTo(1);
+
+        // Con 8 días, sí (y nunca se borra una cuenta activa, como la demo)
+        jdbc.update("UPDATE users SET created_at = NOW(6) - INTERVAL 8 DAY WHERE email = 'nunca@ejemplo.test'");
+        users.deleteUnverifiedCreatedBefore(java.time.Instant.now().minus(java.time.Duration.ofDays(7)));
+        assertThat(jdbc.queryForObject(count, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = 'demo@outfitario.test'", Integer.class))
+                .isEqualTo(1);
     }
 }

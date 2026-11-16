@@ -57,6 +57,13 @@ class PrivacyApiTest {
 
     @Test
     void laExportacionEsUnZipConTodosLosDatosYSinLaContraseña() throws Exception {
+        // La demo puede tener ya exportaciones hechas desde el navegador: se cuenta la diferencia
+        Long demoId = users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow().getId();
+        String exports = """
+                SELECT COUNT(*) FROM gdpr_requests
+                WHERE user_id = ? AND request_type = 'PORTABILITY' AND status = 'COMPLETED'""";
+        int before = jdbc.queryForObject(exports, Integer.class, demoId);
+
         byte[] zip = mvc.perform(post("/api/v1/me/export").header("Authorization", bearer("demo@outfitario.test")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/zip"))
@@ -71,11 +78,7 @@ class PrivacyApiTest {
         assertThat(data).doesNotContain("password_hash", "$2b$");
 
         // Queda constancia de que se atendió el derecho de portabilidad
-        Long demoId = users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow().getId();
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM gdpr_requests
-                WHERE user_id = ? AND request_type = 'PORTABILITY' AND status = 'COMPLETED'""", Integer.class, demoId))
-                .isEqualTo(1);
+        assertThat(jdbc.queryForObject(exports, Integer.class, demoId)).isEqualTo(before + 1);
     }
 
     @Test
@@ -144,6 +147,44 @@ class PrivacyApiTest {
         Long id = users.findByEmailIgnoreCase("baja@ejemplo.test").orElseThrow().getId();
         accountDeletion.purge(id);
         assertThat(users.findById(id)).get().extracting("status").isEqualTo(UserStatus.ACTIVE);
+    }
+
+    @Test
+    void conLaBajaPendienteSoloSePuedeVerElPerfilExportarYCancelar() throws Exception {
+        String token = newUser();
+        mvc.perform(delete("/api/v1/me").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isOk());
+
+        // El mismo token sigue siendo válido, pero ya no sirve para usar el resto de la app
+        mvc.perform(get("/api/v1/garments").header("Authorization", token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.messageKey").value("account.pendingDeletion"));
+        mvc.perform(post("/api/v1/outfits/generate").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"occasionCode\":\"CASUAL_DAY\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/v1/me").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/me/export").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/catalog/categories").header("Authorization", token)).andExpect(status().isOk());
+
+        // Al cancelar la baja vuelve a poder usarlo todo
+        mvc.perform(post("/api/v1/me/cancel-deletion").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/garments").header("Authorization", token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void unaCuentaSuspendidaOBorradaNoPuedeSeguirUsandoUnTokenQueAunNoHaCaducado() throws Exception {
+        String token = newUser();
+        mvc.perform(get("/api/v1/garments").header("Authorization", token)).andExpect(status().isOk());
+
+        jdbc.update("UPDATE users SET status = 'SUSPENDED' WHERE email = 'baja@ejemplo.test'");
+        mvc.perform(get("/api/v1/garments").header("Authorization", token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.messageKey").value("auth.sessionEnded"));
+
+        jdbc.update("DELETE FROM users WHERE email = 'baja@ejemplo.test'");
+        mvc.perform(get("/api/v1/me").header("Authorization", token)).andExpect(status().isUnauthorized());
     }
 
     private static Map<String, String> unzip(byte[] zip) throws Exception {

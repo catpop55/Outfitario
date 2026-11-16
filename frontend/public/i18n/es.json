@@ -254,7 +254,8 @@
     "invalidBirthDate": "Revisa la fecha de nacimiento.",
     "emailTaken": "Ya hay una cuenta con ese email. ¿Quieres iniciar sesión?",
     "invalidToken": "El enlace no es válido o ha caducado. Pide uno nuevo.",
-    "wrongPassword": "La contraseña actual no es correcta."
+    "wrongPassword": "La contraseña actual no es correcta.",
+    "sessionEnded": "Tu sesión ya no es válida. Vuelve a iniciar sesión."
   },
   "register": {
     "nameRequired": "Dinos cómo te llamamos.",
@@ -352,6 +353,7 @@
   },
   "account": {
     "alreadyPendingDeletion": "Tu cuenta ya está pendiente de baja.",
-    "notPendingDeletion": "Tu cuenta no tiene ninguna baja pendiente."
+    "notPendingDeletion": "Tu cuenta no tiene ninguna baja pendiente.",
+    "pendingDeletion": "Tu cuenta está pendiente de baja: solo puedes descargar tus datos o cancelar la baja desde tu perfil."
   }
 }

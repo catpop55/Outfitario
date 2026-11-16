@@ -6,6 +6,7 @@ import com.outfitario.outfit.OutfitRepository;
 import com.outfitario.outfit.OutfitStatus;
 import com.outfitario.privacy.AccountDeletionService;
 import com.outfitario.shop.ShopScanService;
+import com.outfitario.user.UserRepository;
 import com.outfitario.wardrobe.GarmentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ import java.time.Instant;
  *  - Ideas de outfits que no se guardaron: 24 horas.
  *  - Escaneos del modo tienda que no acabaron en compra: 30 días (con la foto de la prenda).
  *  - Cuentas dadas de baja: pasados los 14 días de cancelación, se borran con todas sus fotos (RN-12).
+ *  - Cuentas que nunca confirmaron su email: 7 días (el enlace caduca a las 48 horas).
  *  - Sesiones y enlaces de email caducados: una vez por semana.
  */
 @Slf4j
@@ -32,6 +34,7 @@ public class MaintenanceJobs {
 
     static final Duration DRAFT_LIFETIME = Duration.ofDays(7);
     static final Duration SUGGESTION_LIFETIME = Duration.ofHours(24);
+    static final Duration UNVERIFIED_LIFETIME = Duration.ofDays(7);
 
     private final GarmentService garmentService;
     private final OutfitRepository outfitRepository;
@@ -39,6 +42,7 @@ public class MaintenanceJobs {
     private final AccountDeletionService accountDeletion;
     private final RefreshTokenRepository refreshTokens;
     private final VerificationTokenRepository verificationTokens;
+    private final UserRepository users;
     private final Clock clock;
 
     /** Sin @Transactional: cada cuenta se borra en su propia transacción y un fallo no frena a las demás. */
@@ -73,6 +77,8 @@ public class MaintenanceJobs {
         int drafts = garmentService.deleteStaleDrafts(now.minus(DRAFT_LIFETIME));
         int suggestions = outfitRepository.deleteByStatusCreatedBefore(OutfitStatus.SUGGESTED, now.minus(SUGGESTION_LIFETIME));
         int scans = shopScanService.deleteExpired(now);
-        log.info("Limpieza nocturna: {} borradores, {} sugerencias y {} escaneos caducados eliminados", drafts, suggestions, scans);
+        int unverified = users.deleteUnverifiedCreatedBefore(now.minus(UNVERIFIED_LIFETIME));
+        log.info("Limpieza nocturna: {} borradores, {} sugerencias, {} escaneos y {} cuentas sin verificar eliminados",
+                drafts, suggestions, scans, unverified);
     }
 }
