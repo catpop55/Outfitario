@@ -4,7 +4,6 @@ import com.outfitario.audit.AuditLog;
 import com.outfitario.audit.AuditLogRepository;
 import com.outfitario.user.User;
 import com.outfitario.user.UserRepository;
-import com.outfitario.user.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -59,7 +58,7 @@ public class AuthService {
     public LoginResult refresh(String rawRefreshToken, String userAgent) {
         RefreshTokenService.Rotation rotation = refreshTokens.rotate(rawRefreshToken, userAgent);
         User user = rotation.user();
-        if (user.getStatus() != UserStatus.ACTIVE) {
+        if (!user.canSignIn()) {
             throw new DisabledException("user.inactive");
         }
         return issue(user, rotation.newRawToken(), Instant.now(clock));

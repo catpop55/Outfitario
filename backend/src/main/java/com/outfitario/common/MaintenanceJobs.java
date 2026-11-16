@@ -1,7 +1,10 @@
 package com.outfitario.common;
 
+import com.outfitario.auth.RefreshTokenRepository;
+import com.outfitario.auth.VerificationTokenRepository;
 import com.outfitario.outfit.OutfitRepository;
 import com.outfitario.outfit.OutfitStatus;
+import com.outfitario.privacy.AccountDeletionService;
 import com.outfitario.shop.ShopScanService;
 import com.outfitario.wardrobe.GarmentService;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +22,8 @@ import java.time.Instant;
  *  - Borradores de prendas sin revisar: 7 días (con sus fotos).
  *  - Ideas de outfits que no se guardaron: 24 horas.
  *  - Escaneos del modo tienda que no acabaron en compra: 30 días (con la foto de la prenda).
+ *  - Cuentas dadas de baja: pasados los 14 días de cancelación, se borran con todas sus fotos (RN-12).
+ *  - Sesiones y enlaces de email caducados: una vez por semana.
  */
 @Slf4j
 @Component
@@ -31,7 +36,35 @@ public class MaintenanceJobs {
     private final GarmentService garmentService;
     private final OutfitRepository outfitRepository;
     private final ShopScanService shopScanService;
+    private final AccountDeletionService accountDeletion;
+    private final RefreshTokenRepository refreshTokens;
+    private final VerificationTokenRepository verificationTokens;
     private final Clock clock;
+
+    /** Sin @Transactional: cada cuenta se borra en su propia transacción y un fallo no frena a las demás. */
+    @Scheduled(cron = "0 0 4 * * *", zone = "Europe/Madrid")
+    public void purgeDeletedAccounts() {
+        int purged = 0;
+        for (Long userId : accountDeletion.dueForPurge(Instant.now(clock))) {
+            try {
+                accountDeletion.purge(userId);
+                purged++;
+            } catch (RuntimeException e) {
+                log.error("No se ha podido borrar la cuenta {}: se reintentará mañana", userId, e);
+            }
+        }
+        log.info("Bajas: {} cuentas borradas definitivamente", purged);
+    }
+
+    /** Se guardan 30 días después de caducar por si hace falta investigar un incidente de seguridad. */
+    @Scheduled(cron = "0 0 5 * * SUN", zone = "Europe/Madrid")
+    @Transactional
+    public void weeklyTokenCleanup() {
+        Instant before = Instant.now(clock).minus(Duration.ofDays(30));
+        int sessions = refreshTokens.deleteOlderThan(before);
+        int links = verificationTokens.deleteOlderThan(before);
+        log.info("Limpieza semanal: {} sesiones y {} enlaces caducados eliminados", sessions, links);
+    }
 
     @Scheduled(cron = "0 15 4 * * *", zone = "Europe/Madrid")
     @Transactional

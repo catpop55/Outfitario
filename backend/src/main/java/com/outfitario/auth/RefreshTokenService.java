@@ -79,7 +79,7 @@ public class RefreshTokenService {
         return new Saved(repository.save(token), raw);
     }
 
-    static String sha256(String value) {
+    public static String sha256(String value) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);

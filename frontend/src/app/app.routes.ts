@@ -17,6 +17,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/verify-email-page').then(m => m.VerifyEmailPage),
   },
   {
+    path: 'auth/olvide',
+    loadComponent: () => import('./features/auth/forgot-password-page').then(m => m.ForgotPasswordPage),
+  },
+  {
+    path: 'auth/restablecer',
+    loadComponent: () => import('./features/auth/reset-password-page').then(m => m.ResetPasswordPage),
+  },
+  {
     path: 'legal/:doc',
     loadComponent: () => import('./features/legal/legal-page').then(m => m.LegalPage),
   },

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -15,6 +15,9 @@ export interface Me {
   roles: string[];
   emailVerified: boolean;
   createdAt: string | null;
+  status: 'ACTIVE' | 'PENDING_DELETION' | 'PENDING_VERIFICATION' | 'SUSPENDED';
+  /** Solo si la cuenta está pendiente de baja: cuándo se borrará todo. */
+  deletionScheduledAt: string | null;
   stats: { garments: number; favorites: number; drafts: number; timesWorn: number; savedOutfits: number };
   consents: Record<EditableConsent, boolean>;
 }
@@ -39,5 +42,18 @@ export class MeApi {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.put<void>(`${this.url}/password`, { currentPassword, newPassword });
+  }
+
+  /** ZIP con todos los datos y fotos. Se pide con HttpClient (no con un enlace) porque necesita el token. */
+  exportData(): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${this.url}/export`, null, { observe: 'response', responseType: 'blob' });
+  }
+
+  requestDeletion(password: string): Observable<Me> {
+    return this.http.delete<Me>(this.url, { body: { password } });
+  }
+
+  cancelDeletion(): Observable<Me> {
+    return this.http.post<Me>(`${this.url}/cancel-deletion`, null);
   }
 }

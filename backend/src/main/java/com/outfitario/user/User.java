@@ -65,6 +65,10 @@ public class User {
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
+    /** Momento en que pidió la baja; el borrado definitivo llega pasado el plazo de cancelación (RN-12). */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id"),
@@ -84,5 +88,10 @@ public class User {
 
     public boolean isLocked(Instant now) {
         return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /** Puede iniciar sesión: cuenta activa, o pendiente de baja (entra para poder cancelarla). */
+    public boolean canSignIn() {
+        return status == UserStatus.ACTIVE || status == UserStatus.PENDING_DELETION;
     }
 }

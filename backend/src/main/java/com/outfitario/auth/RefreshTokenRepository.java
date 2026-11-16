@@ -21,4 +21,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying
     @Query("update RefreshToken r set r.revokedAt = :now where r.user.id = :userId and r.revokedAt is null")
     int revokeAllForUser(@Param("userId") Long userId, @Param("now") Instant now);
+
+    /** Limpieza semanal: sesiones caducadas o revocadas antes de la fecha (replaced_by_id pasa a NULL en la BD). */
+    @Modifying
+    @Query("delete from RefreshToken r where r.expiresAt < :before or r.revokedAt < :before")
+    int deleteOlderThan(@Param("before") Instant before);
 }
