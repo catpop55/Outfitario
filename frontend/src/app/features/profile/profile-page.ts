@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { EditableConsent, FashionPreference, Me, MeApi } from '../../core/api/me.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { messageKeyOf } from '../../core/http/problem';
+import { Shell } from '../../core/layout/shell';
 
 /** Perfil: datos de la cuenta, estadísticas, privacidad (consentimientos), contraseña y cierre de sesión. */
 @Component({
@@ -48,6 +49,7 @@ import { messageKeyOf } from '../../core/http/problem';
           <li><strong>{{ m.stats.savedOutfits }}</strong> outfits guardados</li>
         </ul>
 
+        @if (m.status !== 'PENDING_DELETION') {
         <h2 class="section-title">Tus datos</h2>
         <form class="card box" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
           <div class="field">
@@ -97,6 +99,8 @@ import { messageKeyOf } from '../../core/http/problem';
           </div>
           <button type="submit" class="btn btn-ghost" [disabled]="busy() || passwordForm.invalid">Cambiar contraseña</button>
         </form>
+
+        }
 
         <h2 class="section-title">Tus datos y tu cuenta</h2>
         <div class="card box">
@@ -196,6 +200,8 @@ export class ProfilePage implements OnInit {
   private readonly api = inject(MeApi);
   private readonly auth = inject(AuthStore);
   private readonly fb = inject(FormBuilder);
+  /** El marco de la app (para que vuelva a enseñar la navegación al cancelar la baja). */
+  private readonly shell = inject(Shell, { optional: true });
 
   readonly consentOptions: { type: EditableConsent; title: string; help: string }[] = [
     { type: 'PERSONALIZATION', title: 'Aprender de mis valoraciones', help: 'Las recomendaciones se adaptan a lo que te gusta.' },
@@ -289,6 +295,7 @@ export class ProfilePage implements OnInit {
   async cancelDeletion(): Promise<void> {
     await this.run(async () => {
       this.setMe(await firstValueFrom(this.api.cancelDeletion()));
+      this.shell?.check();   // vuelve a mostrar la barra de navegación y el resto de la app
       this.showToast('¡Qué bien que te quedes! Tu cuenta sigue activa.');
     });
   }

@@ -4,7 +4,7 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 16/11/2026 · commit base `611bfb8` + funciones RGPD (sin commit todavía).
+> **Última actualización:** 16/11/2026 · funciones RGPD (commit `e9718d0`) y correcciones de la sección 3.
 
 ## Cómo usar este documento
 
@@ -24,8 +24,9 @@
 
 **Reglas de los tests del backend** (aprendidas a base de fallos):
 - Son de integración contra la BD real de desarrollo, con `@Transactional`, así que todo se deshace al acabar.
-- **No** deben depender de cifras fijas de la cuenta demo (número de prendas, usos, preferencias): el usuario usa esa
-  cuenta para probar la app y los datos cambian. Hay que comparar con la BD o con el valor de antes de la acción.
+- **No** deben depender de cifras fijas de la cuenta demo (número de prendas, usos, preferencias, exportaciones
+  hechas...): el usuario usa esa cuenta para probar la app y los datos cambian. Hay que comparar con la BD o con el
+  valor de antes de la acción. (La contraseña de la demo también la cambió el usuario en su BD local; los tests no la usan.)
 - Lo que se ejecuta en `afterCommit` (borrar ficheros) **no** se ejecuta en estos tests, porque la transacción se deshace.
 - Si el código hace un `UPDATE` masivo (JPQL `@Modifying`) y luego lee entidades en la misma transacción, Hibernate
   puede devolver copias desfasadas: mejor modificar las entidades una a una.
@@ -36,8 +37,8 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 75 en 15 clases | ✅ Todos en verde (16/11/2026) |
-| Frontend | 11 en 4 ficheros | ✅ Todos en verde, pero solo cubren utilidades: **ninguna pantalla tiene test** |
+| Backend | 78 en 15 clases | ✅ Todos en verde (16/11/2026) |
+| Frontend | 14 en 5 ficheros | ✅ Todos en verde, pero solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
 | Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
@@ -53,10 +54,10 @@
 |---|---|
 | `OutfitarioBackendApplicationTests` | El contexto de Spring arranca (`contextLoads`). |
 | `auth/RegistrationApiTest` | Alta de un adulto y login inmediato (dev sin verificación); rechazo de menores de 18; sin aceptar términos no hay registro; contraseña común rechazada; email repetido avisado (en dev); perfil: cambiar datos, consentimientos y contraseña. |
-| `auth/EmailVerificationTest` | Con verificación activa: no se entra hasta abrir el enlace, el enlace sirve una sola vez; registrarse con un email existente responde igual que un alta nueva (no revela cuentas). |
+| `auth/EmailVerificationTest` | Con verificación activa: no se entra hasta abrir el enlace, el enlace sirve una sola vez; registrarse con un email existente responde igual que un alta nueva (no revela cuentas); una cuenta sin verificar se borra a los 7 días (a los 6 todavía no) y nunca una activa. |
 | `auth/PasswordPolicyTest` | Rechaza contraseñas cortas, comunes o triviales, y las que contienen el email o el nombre; acepta frases largas. |
 | `auth/PasswordResetTest` | El enlace del email cambia la contraseña y solo sirve una vez; la contraseña vieja deja de valer; un email inexistente recibe la misma respuesta (202) y no se envía nada; pedir otro enlace anula el anterior; la contraseña nueva también debe ser segura. |
-| `privacy/PrivacyApiTest` | La exportación es un ZIP con `datos.json` y `LEEME.txt`, sin hash de contraseña, y queda en `gdpr_requests`; sin sesión no se exporta; la baja pide la contraseña, deja la cuenta en `PENDING_DELETION`, permite login y se puede cancelar; a los 13 días no se borra y a los 15 sí, y solo queda el hash del email; una cuenta activa nunca se borra. |
+| `privacy/PrivacyApiTest` | La exportación es un ZIP con `datos.json` y `LEEME.txt`, sin hash de contraseña, y queda en `gdpr_requests`; sin sesión no se exporta; la baja pide la contraseña, deja la cuenta en `PENDING_DELETION`, permite login y se puede cancelar; a los 13 días no se borra y a los 15 sí, y solo queda el hash del email; una cuenta activa nunca se borra; **con la baja pendiente** solo se puede ver el perfil, exportar, cancelar y consultar catálogos (lo demás da 403, y al cancelar vuelve todo); **una cuenta suspendida o borrada** no puede seguir usando un token que aún no ha caducado (401). |
 | `wardrobe/GarmentTest` | Estados de la prenda (unitario): confirmar el borrador, no confirmar dos veces, no confirmar sin tipo, lavadora ida y vuelta, el borrador no cambia de estado, «me la he puesto» suma usos y guarda la fecha más reciente. |
 | `wardrobe/GarmentApiTest` | Ciclo completo con foto (subir, confirmar, editar, borrar); **otro usuario recibe 404** en GET y DELETE; sin sesión no se sube nada; un código de catálogo inventado se rechaza. |
 | `integration/ColorExtractorTest` | Ignora el fondo blanco; detecta dos colores con su proporción; detecta una prenda del mismo color que el fondo. |
@@ -75,17 +76,19 @@
 | `core/api/garment.api.spec.ts` | `swatchOf`: muestra de color con 0, 1 o varios colores. |
 | `core/http/auth.interceptor.spec.ts` | Sin sesión no añade cabecera; con sesión añade el Bearer. |
 | `core/http/problem.spec.ts` | `messageKeyOf`: clave de la API, sin conexión, errores propios del navegador y genérico (nunca mensajes técnicos). |
+| `core/api/me.api.spec.ts` | `blobErrorToJson`: un error que llega como Blob (exportación) se convierte para leer su `messageKey`; si no es JSON o no es Blob, se deja igual. |
 
 ### Comprobado a mano en el navegador (sin test automático)
 
 - Sesión anterior (octubre de 2026): armario con foto, outfits, «¿Qué me falta?», modo tienda, registro y perfil, con la cuenta demo.
-- 16/11/2026: `forgot-password` responde 202 tanto si el email existe como si no, y el enlace aparece en el log del backend. **Las pantallas de exportar y de baja no se han probado en el navegador.**
+- 16/11/2026 (probado por el usuario): recuperar la contraseña con el enlace del log, pedir la baja y cancelarla, y descargar el ZIP de datos.
+- 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---
 
 ## 3. ⚠️ Defectos y sospechas detectados, sin corregir (prioridad alta)
 
-- [ ] **⚠️ nginx pierde las cabeceras de seguridad en algunas rutas.** En `deploy/nginx.conf`, los `location` de
+- [x] ~~**⚠️ nginx pierde las cabeceras de seguridad en algunas rutas.**~~ **Corregido el 16/11/2026:** la caché se elige con un `map` y ya no hay `add_header` dentro de los `location`. **Falta verificarlo** con `curl -I` en el despliegue Docker (aquí no hay Docker). En `deploy/nginx.conf`, los `location` de
       `ngsw-worker.js` (línea 43) y de los estáticos (línea 46) tienen su propio `add_header`. En nginx, un `add_header`
       dentro de un `location` anula **todas** las del bloque `server`, así que esas respuestas salen sin CSP, HSTS,
       `nosniff`, etc. Arreglo: repetir las cabeceras con un `include` común en cada `location`. Test: `curl -I` a un `.js` en
@@ -94,16 +97,16 @@
       `verify-email`. El bloqueo de 15 minutos es por cuenta, no por IP: permite probar muchas cuentas distintas y dejar
       bloqueada la cuenta de otra persona a propósito. Propuesta: Bucket4j en el backend o `limit_req` en nginx. Test:
       muchas peticiones seguidas → 429.
-- [ ] **⚠️ El estado de la cuenta no se comprueba en cada petición.** El JWT dura 15 minutos y solo se mira el estado al
+- [x] ~~**⚠️ El estado de la cuenta no se comprueba en cada petición.**~~ **Corregido el 16/11/2026:** `config/AccountStatusFilter` consulta el estado en cada petición con token (test: `unaCuentaSuspendidaOBorradaNoPuedeSeguirUsandoUnTokenQueAunNoHaCaducado`). Coste: una consulta por índice único por petición; revisarlo en la prueba de carga. El JWT dura 15 minutos y solo se mira el estado al
       hacer login o refresh. Una cuenta suspendida por el administrador sigue usando la API hasta que caduque el token.
       Decidir si se acepta (y documentarlo) o se comprueba el estado en un filtro. Test: suspender → la siguiente petición
       con el token antiguo da 401/403.
-- [ ] **⚠️ Una cuenta pendiente de baja puede usar toda la API** (subir prendas, generar outfits...). Se permite el login
+- [x] ~~**⚠️ Una cuenta pendiente de baja puede usar toda la API**~~ **Corregido el 16/11/2026** en el mismo filtro (test: `conLaBajaPendienteSoloSePuedeVerElPerfilExportarYCancelar`). En el frontend, el `Shell` lleva al perfil y oculta la navegación. (subir prendas, generar outfits...). Se permite el login
       para poder cancelar la baja, pero quizá debería limitarse a `GET /me`, `POST /me/cancel-deletion`, `POST /me/export`
       y `logout`. Decidir y probar.
-- [ ] **⚠️ Error de la exportación en el frontend.** Con `responseType: 'blob'` el cuerpo del error es un Blob, así que
+- [x] ~~**⚠️ Error de la exportación en el frontend.**~~ **Corregido el 16/11/2026** con `blobErrorToJson` en `me.api.ts` (test: `me.api.spec.ts`). Con `responseType: 'blob'` el cuerpo del error es un Blob, así que
       `messageKeyOf` muestra siempre el error genérico. Leer el Blob como JSON antes de traducirlo.
-- [ ] **⚠️ Las cuentas en `PENDING_VERIFICATION` no se borran nunca.** Si alguien se registra y no verifica, el email
+- [x] ~~**⚠️ Las cuentas en `PENDING_VERIFICATION` no se borran nunca.**~~ **Corregido el 16/11/2026:** la limpieza nocturna las borra a los 7 días (test: `unaCuentaSinVerificarSeBorraALos7DiasYElEmailQuedaLibre`). Si alguien se registra y no verifica, el email
       queda ocupado para siempre. Añadir una limpieza (p. ej. a los 7 días) con su test.
 - [ ] **⚠️ El borrado de ficheros tras la baja no está probado.** `AccountDeletionService.purge` borra
       `users/{publicId}/` en `afterCommit` y los tests no lo ejecutan. Hace falta un test sin `@Transactional` (o con
@@ -130,6 +133,7 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] `checkOrigin`: refresh y logout con un `Origin` no permitido → 403.
 - [ ] Bloqueo tras 5 intentos fallidos: el sexto intento, incluso con la contraseña buena, da 429 durante 15 minutos.
 - [ ] Login de una cuenta `SUSPENDED` o `PENDING_VERIFICATION` → mismo 401 que una contraseña errónea.
+- [ ] Peticiones a `AccountStatusFilter` sin token o con rutas públicas no hacen consulta a la BD (rendimiento).
 - [ ] JWT: caducado → 401; firma alterada → 401; `alg: none` → 401; token firmado con otra clave → 401; sin claim
       `roles` → no da permisos de admin.
 - [ ] Cambio y restablecimiento de contraseña: las sesiones de otros dispositivos dejan de poder renovar.

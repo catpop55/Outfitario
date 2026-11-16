@@ -1,6 +1,6 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, from, Observable, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type FashionPreference = 'MENSWEAR' | 'WOMENSWEAR' | 'BOTH';
@@ -46,7 +46,9 @@ export class MeApi {
 
   /** ZIP con todos los datos y fotos. Se pide con HttpClient (no con un enlace) porque necesita el token. */
   exportData(): Observable<HttpResponse<Blob>> {
-    return this.http.post(`${this.url}/export`, null, { observe: 'response', responseType: 'blob' });
+    return this.http
+      .post(`${this.url}/export`, null, { observe: 'response', responseType: 'blob' })
+      .pipe(catchError((e: unknown) => from(blobErrorToJson(e)).pipe(switchMap(err => throwError(() => err)))));
   }
 
   requestDeletion(password: string): Observable<Me> {
@@ -55,5 +57,25 @@ export class MeApi {
 
   cancelDeletion(): Observable<Me> {
     return this.http.post<Me>(`${this.url}/cancel-deletion`, null);
+  }
+}
+
+/**
+ * Con responseType 'blob' el cuerpo de un error también llega como Blob, y messageKeyOf no podría leer su
+ * "messageKey". Se convierte a JSON para que el usuario vea el mensaje real y no el genérico.
+ */
+export async function blobErrorToJson(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  try {
+    const body: unknown = JSON.parse(await error.error.text());
+    return new HttpErrorResponse({
+      error: body,
+      headers: error.headers,
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined,
+    });
+  } catch {
+    return error;   // no era JSON: se queda como estaba (acabará en el mensaje genérico)
   }
 }
