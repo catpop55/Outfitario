@@ -32,9 +32,14 @@ public class MeService {
 
     public record Stats(long garments, long favorites, long drafts, long timesWorn, long savedOutfits) {}
 
+    /** deletionScheduledAt solo tiene valor si la cuenta está pendiente de baja: es cuándo se borrará todo. */
     public record MeResponse(String id, String email, String displayName, LocalDate birthDate,
                              FashionPreference fashionPreference, List<String> roles, boolean emailVerified,
-                             Instant createdAt, Stats stats, Map<ConsentType, Boolean> consents) {}
+                             Instant createdAt, UserStatus status, Instant deletionScheduledAt,
+                             Stats stats, Map<ConsentType, Boolean> consents) {}
+
+    /** Plazo para cancelar una baja (RN-12). Lo aplica AccountDeletionService; aquí solo se informa. */
+    public static final java.time.Duration DELETION_GRACE_PERIOD = java.time.Duration.ofDays(14);
 
     private final UserRepository users;
     private final UserConsentRepository consents;
@@ -54,7 +59,10 @@ public class MeService {
         }
         return new MeResponse(u.getPublicId(), u.getEmail(), u.getDisplayName(), u.getBirthDate(),
                 u.getFashionPreference(), u.getRoles().stream().map(Role::getName).sorted().toList(),
-                u.getEmailVerifiedAt() != null, u.getCreatedAt(), stats(u.getId()), current);
+                u.getEmailVerifiedAt() != null, u.getCreatedAt(), u.getStatus(),
+                u.getStatus() == UserStatus.PENDING_DELETION && u.getDeletedAt() != null
+                        ? u.getDeletedAt().plus(DELETION_GRACE_PERIOD) : null,
+                stats(u.getId()), current);
     }
 
     @Transactional

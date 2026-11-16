@@ -1,0 +1,241 @@
+# Estado de las pruebas de Outfitario
+
+> **Para qué sirve:** lista de trabajo para la fase final del proyecto. Recoge qué está probado, qué no y qué riesgos
+> (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
+> entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
+>
+> **Última actualización:** 16/11/2026 · commit base `611bfb8` + funciones RGPD (sin commit todavía).
+
+## Cómo usar este documento
+
+1. Antes de la entrega, recorrer las secciones 3 a 6 de arriba abajo, convertir cada `[ ]` en un test (o en una
+   comprobación manual documentada) y marcarlo `[x]` con el nombre del test.
+2. Los puntos marcados **⚠️** son sospechas o defectos ya detectados y aún sin corregir: van primero.
+3. Cuando se añada una funcionalidad nueva, apuntar aquí sus tests y lo que quede sin cubrir.
+
+**Cómo se ejecuta todo:**
+
+| Qué | Comando | Requisitos |
+|---|---|---|
+| Tests del backend | `cd backend && mvnw.cmd test` | WampServer arrancado (MySQL 9.1, puerto 3308). Lo arranca el usuario: pide permisos de administrador. |
+| Tests del frontend | `cd frontend && npx ng test --watch=false` | Nada |
+| Compilación de producción | `cd frontend && npx ng build` | Nada |
+| Integración continua | Pestaña *Actions* de GitHub (`.github/workflows/ci.yml`) | MySQL 8.4 en un contenedor de servicio |
+
+**Reglas de los tests del backend** (aprendidas a base de fallos):
+- Son de integración contra la BD real de desarrollo, con `@Transactional`, así que todo se deshace al acabar.
+- **No** deben depender de cifras fijas de la cuenta demo (número de prendas, usos, preferencias): el usuario usa esa
+  cuenta para probar la app y los datos cambian. Hay que comparar con la BD o con el valor de antes de la acción.
+- Lo que se ejecuta en `afterCommit` (borrar ficheros) **no** se ejecuta en estos tests, porque la transacción se deshace.
+- Si el código hace un `UPDATE` masivo (JPQL `@Modifying`) y luego lee entidades en la misma transacción, Hibernate
+  puede devolver copias desfasadas: mejor modificar las entidades una a una.
+
+---
+
+## 1. Resumen
+
+| Ámbito | Tests | Estado |
+|---|---|---|
+| Backend | 75 en 15 clases | ✅ Todos en verde (16/11/2026) |
+| Frontend | 11 en 4 ficheros | ✅ Todos en verde, pero solo cubren utilidades: **ninguna pantalla tiene test** |
+| Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
+| Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
+| Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
+| Accesibilidad | 0 | ❌ Sin hacer |
+
+---
+
+## 2. Lo que YA está probado
+
+### Backend (`backend/src/test/java/com/outfitario/`)
+
+| Clase | Qué cubre |
+|---|---|
+| `OutfitarioBackendApplicationTests` | El contexto de Spring arranca (`contextLoads`). |
+| `auth/RegistrationApiTest` | Alta de un adulto y login inmediato (dev sin verificación); rechazo de menores de 18; sin aceptar términos no hay registro; contraseña común rechazada; email repetido avisado (en dev); perfil: cambiar datos, consentimientos y contraseña. |
+| `auth/EmailVerificationTest` | Con verificación activa: no se entra hasta abrir el enlace, el enlace sirve una sola vez; registrarse con un email existente responde igual que un alta nueva (no revela cuentas). |
+| `auth/PasswordPolicyTest` | Rechaza contraseñas cortas, comunes o triviales, y las que contienen el email o el nombre; acepta frases largas. |
+| `auth/PasswordResetTest` | El enlace del email cambia la contraseña y solo sirve una vez; la contraseña vieja deja de valer; un email inexistente recibe la misma respuesta (202) y no se envía nada; pedir otro enlace anula el anterior; la contraseña nueva también debe ser segura. |
+| `privacy/PrivacyApiTest` | La exportación es un ZIP con `datos.json` y `LEEME.txt`, sin hash de contraseña, y queda en `gdpr_requests`; sin sesión no se exporta; la baja pide la contraseña, deja la cuenta en `PENDING_DELETION`, permite login y se puede cancelar; a los 13 días no se borra y a los 15 sí, y solo queda el hash del email; una cuenta activa nunca se borra. |
+| `wardrobe/GarmentTest` | Estados de la prenda (unitario): confirmar el borrador, no confirmar dos veces, no confirmar sin tipo, lavadora ida y vuelta, el borrador no cambia de estado, «me la he puesto» suma usos y guarda la fecha más reciente. |
+| `wardrobe/GarmentApiTest` | Ciclo completo con foto (subir, confirmar, editar, borrar); **otro usuario recibe 404** en GET y DELETE; sin sesión no se sube nada; un código de catálogo inventado se rechaza. |
+| `integration/ColorExtractorTest` | Ignora el fondo blanco; detecta dos colores con su proporción; detecta una prenda del mismo color que el fondo. |
+| `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
+| `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo. |
+| `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
+| `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
+| `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas. |
+| `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
+
+### Frontend (`frontend/src/app/`)
+
+| Fichero | Qué cubre |
+|---|---|
+| `app.spec.ts` | La app se crea y tiene el `router-outlet`. |
+| `core/api/garment.api.spec.ts` | `swatchOf`: muestra de color con 0, 1 o varios colores. |
+| `core/http/auth.interceptor.spec.ts` | Sin sesión no añade cabecera; con sesión añade el Bearer. |
+| `core/http/problem.spec.ts` | `messageKeyOf`: clave de la API, sin conexión, errores propios del navegador y genérico (nunca mensajes técnicos). |
+
+### Comprobado a mano en el navegador (sin test automático)
+
+- Sesión anterior (octubre de 2026): armario con foto, outfits, «¿Qué me falta?», modo tienda, registro y perfil, con la cuenta demo.
+- 16/11/2026: `forgot-password` responde 202 tanto si el email existe como si no, y el enlace aparece en el log del backend. **Las pantallas de exportar y de baja no se han probado en el navegador.**
+
+---
+
+## 3. ⚠️ Defectos y sospechas detectados, sin corregir (prioridad alta)
+
+- [ ] **⚠️ nginx pierde las cabeceras de seguridad en algunas rutas.** En `deploy/nginx.conf`, los `location` de
+      `ngsw-worker.js` (línea 43) y de los estáticos (línea 46) tienen su propio `add_header`. En nginx, un `add_header`
+      dentro de un `location` anula **todas** las del bloque `server`, así que esas respuestas salen sin CSP, HSTS,
+      `nosniff`, etc. Arreglo: repetir las cabeceras con un `include` común en cada `location`. Test: `curl -I` a un `.js` en
+      el despliegue Docker y comprobar que llevan todas las cabeceras.
+- [ ] **⚠️ No hay límite de peticiones (rate limiting)** en `login`, `register`, `forgot-password`, `reset-password` ni
+      `verify-email`. El bloqueo de 15 minutos es por cuenta, no por IP: permite probar muchas cuentas distintas y dejar
+      bloqueada la cuenta de otra persona a propósito. Propuesta: Bucket4j en el backend o `limit_req` en nginx. Test:
+      muchas peticiones seguidas → 429.
+- [ ] **⚠️ El estado de la cuenta no se comprueba en cada petición.** El JWT dura 15 minutos y solo se mira el estado al
+      hacer login o refresh. Una cuenta suspendida por el administrador sigue usando la API hasta que caduque el token.
+      Decidir si se acepta (y documentarlo) o se comprueba el estado en un filtro. Test: suspender → la siguiente petición
+      con el token antiguo da 401/403.
+- [ ] **⚠️ Una cuenta pendiente de baja puede usar toda la API** (subir prendas, generar outfits...). Se permite el login
+      para poder cancelar la baja, pero quizá debería limitarse a `GET /me`, `POST /me/cancel-deletion`, `POST /me/export`
+      y `logout`. Decidir y probar.
+- [ ] **⚠️ Error de la exportación en el frontend.** Con `responseType: 'blob'` el cuerpo del error es un Blob, así que
+      `messageKeyOf` muestra siempre el error genérico. Leer el Blob como JSON antes de traducirlo.
+- [ ] **⚠️ Las cuentas en `PENDING_VERIFICATION` no se borran nunca.** Si alguien se registra y no verifica, el email
+      queda ocupado para siempre. Añadir una limpieza (p. ej. a los 7 días) con su test.
+- [ ] **⚠️ El borrado de ficheros tras la baja no está probado.** `AccountDeletionService.purge` borra
+      `users/{publicId}/` en `afterCommit` y los tests no lo ejecutan. Hace falta un test sin `@Transactional` (o con
+      `TestTransaction.flagForCommit()`) que compruebe que la carpeta desaparece.
+- [ ] **⚠️ La tarea de bajas no reintenta el borrado de ficheros.** Si `deletePrefix` falla después del commit, las fotos
+      quedan huérfanas sin rastro en la BD. Registrar el fallo y añadir un barrido de carpetas huérfanas.
+- [ ] **⚠️ La documentación difiere de lo implementado:** la exportación es síncrona (el diseño decía 202 + consulta de
+      estado) y la baja se cancela iniciando sesión (el CU-04 decía con un enlace del email). Actualizar la memoria Word.
+- [ ] **⚠️ La ruta `/admin`** abre la pantalla del armario como marcador de posición. Revisar cuando exista el panel.
+- [ ] **⚠️ `en.json` está casi vacío** (2 claves). Con el idioma en inglés se verían las claves sin traducir.
+
+---
+
+## 4. Seguridad: pendiente de probar
+
+Referencia: OWASP ASVS nivel 2 y OWASP API Security Top 10. Cada punto debe acabar en un test automático o, si no es
+posible, en una comprobación manual documentada aquí con la fecha.
+
+### Autenticación y sesiones
+- [ ] `POST /auth/refresh`: rota el token (el antiguo deja de valer) y **la reutilización de un token ya rotado revoca
+      toda la familia** (detección de robo). Sin ningún test ahora mismo.
+- [ ] `POST /auth/logout`: revoca el refresh token y borra la cookie (`Max-Age=0`).
+- [ ] Cookie `outfitario_rt`: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/v1/auth`.
+- [ ] `checkOrigin`: refresh y logout con un `Origin` no permitido → 403.
+- [ ] Bloqueo tras 5 intentos fallidos: el sexto intento, incluso con la contraseña buena, da 429 durante 15 minutos.
+- [ ] Login de una cuenta `SUSPENDED` o `PENDING_VERIFICATION` → mismo 401 que una contraseña errónea.
+- [ ] JWT: caducado → 401; firma alterada → 401; `alg: none` → 401; token firmado con otra clave → 401; sin claim
+      `roles` → no da permisos de admin.
+- [ ] Cambio y restablecimiento de contraseña: las sesiones de otros dispositivos dejan de poder renovar.
+- [ ] Token de restablecimiento caducado (más de 1 hora) → 422 (usar un `Clock` fijo en el test).
+- [ ] Token de verificación de email usado para restablecer la contraseña (otro `purpose`) → 422.
+- [ ] Enumeración de cuentas por tiempo de respuesta en `login` y `forgot-password` (medir que no hay una diferencia clara).
+
+### Autorización (cada usuario solo ve lo suyo, RN-15)
+- [ ] Hay pruebas de 404 entre usuarios en prendas y outfits. **Faltan:** escaneos de tienda (`/shop-scans/{id}`,
+      `purchase`, `delete`), huecos (`/insights/gaps/{code}/dismiss`), `PATCH /garments/{id}`, `POST /garments/{id}/worn`,
+      `PATCH` y `DELETE /outfits/{id}`, y generar outfits fijando una prenda de otro usuario.
+- [ ] `/media`: una URL firmada para la foto de A no sirve para la de B, ni cambiando la clave en la URL.
+- [ ] `/api/v1/admin/**` con un usuario normal → 403 (cuando existan endpoints de admin).
+- [ ] El administrador nunca puede ver fotos de usuarios (RN-15).
+- [ ] Asignación masiva: enviar `status`, `userId`, `roles`, `id`, `timesWorn`... en los JSON de `PATCH` no cambia nada
+      que no se deba.
+
+### Entrada de datos
+- [ ] Inyección SQL: hay consultas con `JdbcTemplate` (MeService, InsightsService, DataExportService, GdprRequests,
+      ShopScanService...). Revisar que **todas** usan parámetros `?` y nunca concatenan datos del usuario. Probar con
+      payloads tipo `' OR 1=1 --` en filtros y búsquedas.
+- [ ] Validación: cadenas enormes, emojis, caracteres de control, números negativos (precios), fechas absurdas,
+      códigos de enum inventados → 400/422 limpio, nunca 500.
+- [ ] Subida de ficheros: más de 10 MB → 413; SVG con script; PNG con *polyglot* HTML; imagen gigante en píxeles
+      (*decompression bomb*); extensión que no coincide con el contenido.
+- [ ] XSS almacenado: nombre de prenda o nombre visible con `<script>`. Angular escapa por defecto; comprobar que no se
+      usa `innerHTML` ni `bypassSecurityTrust*` en ningún sitio.
+- [ ] Respuestas de error: nunca devuelven trazas, SQL ni rutas internas (`include-stacktrace: never` ya está; probar un 500 forzado).
+
+### Infraestructura y configuración
+- [ ] Cabeceras de seguridad en la respuesta real de nginx (ver ⚠️ de la sección 3).
+- [ ] CORS: un origen no permitido no recibe `Access-Control-Allow-Origin`.
+- [ ] Perfil `prod`: Swagger y `/v3/api-docs` desactivados (404); actuator solo expone `health` e `info`.
+- [ ] Ningún secreto en el repositorio (`git log -p | grep` de claves; `.env` ignorado, ya comprobado).
+- [ ] `JWT_SECRET` de menos de 32 bytes → la app no arranca (el código ya lo exige; falta un test).
+- [ ] Conexión a la BD con `sslMode=REQUIRED` en producción.
+- [ ] El usuario `outfitario_app` de MySQL no tiene permisos de DDL ni sobre otras bases de datos.
+- [ ] Auditoría de dependencias: `mvnw dependency-check:check` (OWASP) y `npm audit --omit=dev` sin vulnerabilidades altas.
+- [ ] Escaneo dinámico con OWASP ZAP (*baseline* y luego *full*) contra el despliegue Docker.
+
+### Privacidad (RGPD)
+- [ ] La exportación contiene **todas** las tablas con datos del usuario. Si se añade una tabla nueva con `user_id`,
+      añadirla a `DataExportService.sections()`. Test sugerido: comparar con `information_schema` las tablas que tienen
+      columna `user_id` y comprobar que todas aparecen en la exportación.
+- [ ] La exportación incluye las fotos (el test actual usa la demo, que puede no tener ninguna con fichero real).
+- [ ] Tras el borrado definitivo no queda ninguna fila con el `user_id` en ninguna tabla (comprobar con `information_schema`).
+- [ ] RN-13: retirar el consentimiento de fotos corporales borra esas fotos (cuando exista el probador).
+- [ ] Retirar el consentimiento `PERSONALIZATION` deja de aprender de las valoraciones.
+- [ ] Los emails del log están enmascarados (`LoggingMailSender.mask`); falta un test unitario.
+
+---
+
+## 5. Funcionalidad: pendiente de probar
+
+### Backend
+- [ ] **Tareas programadas** (`MaintenanceJobs`): `nightlyCleanup` (borradores de 7 días, sugerencias de 24 horas,
+      escaneos caducados con su foto), `purgeDeletedAccounts` (incluido que un fallo en una cuenta no frene a las demás)
+      y `weeklyTokenCleanup`. Ninguna tiene test directo. Usar un `Clock` fijo.
+- [ ] `ManualGarmentAnalyzer` y `ClaudeGarmentAnalyzer`: el de Claude con un cliente simulado (respuesta válida,
+      inválida, *timeout*, valores fuera del catálogo).
+- [ ] `CatalogController`: todos los catálogos responden sin sesión y con el formato esperado.
+- [ ] Filtros y paginación del armario (`?status=`, categoría, color, temporada, páginas fuera de rango).
+- [ ] Archivar una prenda (RN-17: conserva el historial pero no se propone).
+- [ ] RN-03: las prendas en lavadora, archivadas o candidatas nunca aparecen en los outfits.
+- [ ] RN-06: como máximo 3 colores no neutros por outfit.
+- [ ] RN-18: la candidata comprada pasa a `ACTIVE` con origen `SHOP_SCAN` y conserva el precio.
+- [ ] Zona horaria: «hoy» se calcula en Europe/Madrid (probar a las 00:30 de Madrid, que en UTC aún es ayer).
+- [ ] Concurrencia: dos peticiones simultáneas de «me lo pongo» o de compra del mismo escaneo.
+- [ ] Funcionalidades F1 aún sin implementar, que necesitarán sus tests: onboarding, avatar 2D, outfit manual,
+      estadísticas, panel de administración, planes y límites, feature flags, plazos de solicitudes RGPD.
+
+### Frontend (ninguna pantalla tiene test todavía)
+- [ ] `AuthStore`: login, refresh fallido que limpia la sesión, logout con `queryParams`, lectura de roles del JWT.
+- [ ] `authGuard` y `adminGuard`.
+- [ ] Interceptor: ante un 401 intenta un refresh y repite la petición una sola vez.
+- [ ] Pantallas, una por una: login (incluido el aviso `?baja=`), registro, verificar email, olvidé mi contraseña,
+      restablecer, inicio, armario, ficha de prenda, formulario de prenda, outfits, tienda, «¿Qué me falta?», perfil
+      (exportar, baja y cancelación), textos legales y aviso de baja en el `Shell`.
+- [ ] `compressImage`: reduce la foto y quita metadatos en el navegador.
+- [ ] PWA: se instala, el *service worker* no cachea respuestas de `/api`, funciona sin conexión lo que deba.
+
+### Extremo a extremo (Playwright, contra el backend real)
+- [ ] Registro → verificar email (leyendo el enlace del log) → login → onboarding.
+- [ ] Subir una prenda con foto → confirmarla → aparece en el armario.
+- [ ] Generar outfits → me gusta → me lo pongo → aparece en guardados.
+- [ ] Modo tienda → «la he comprado» → la prenda está en el armario.
+- [ ] Olvidé mi contraseña → enlace → contraseña nueva → login.
+- [ ] Exportar datos → se descarga un ZIP válido.
+- [ ] Pedir la baja → aviso en el login → entrar → cancelar la baja.
+- [ ] Recargar la página mantiene la sesión (refresh con la cookie) y cerrar sesión la termina.
+
+### Calidad no funcional
+- [ ] Rendimiento (RNF-01): prueba de carga con k6 o JMeter, 50 usuarios, p95 < 300 ms sin IA.
+- [ ] Consultas N+1: activar el log de SQL en el armario y en la generación de outfits.
+- [ ] Accesibilidad: axe o Lighthouse en cada pantalla (contraste, etiquetas, foco, lector de pantalla).
+- [ ] Móvil: pantallas de 360 px de ancho sin scroll horizontal.
+- [ ] Navegadores: Chrome, Firefox, Safari iOS y Chrome Android.
+- [ ] Despliegue: `docker compose up` desde cero crea la BD, arranca y pasa un *smoke test*.
+
+---
+
+## 6. Antes de la entrega: comprobación final
+
+- [ ] Todos los `[ ]` de las secciones 3 a 5 resueltos o justificados por escrito.
+- [ ] `mvnw.cmd test` y `ng test` en verde, en local y en GitHub Actions.
+- [ ] Cobertura medida (JaCoCo en el backend y `--coverage` en Vitest) y apuntada aquí.
+- [ ] ZAP sin alertas altas ni medias.
+- [ ] `npm audit` y OWASP Dependency-Check sin vulnerabilidades altas.
+- [ ] La memoria Word actualizada con los resultados de las pruebas (capítulo 11).

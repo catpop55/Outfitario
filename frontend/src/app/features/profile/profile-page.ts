@@ -21,6 +21,18 @@ import { messageKeyOf } from '../../core/http/problem';
 
     <main class="page-content">
       @if (me(); as m) {
+        @if (m.status === 'PENDING_DELETION') {
+          <div class="alert alert-error pending" role="alert">
+            <p>
+              <strong>Tu cuenta está pendiente de baja.</strong>
+              El {{ formatDate(m.deletionScheduledAt) }} se borrarán tus datos y tus fotos para siempre.
+            </p>
+            <button type="button" class="btn btn-primary" (click)="cancelDeletion()" [disabled]="busy()">
+              Cancelar la baja
+            </button>
+          </div>
+        }
+
         <header class="hello">
           <span class="avatar" aria-hidden="true">{{ initial() }}</span>
           <div>
@@ -86,6 +98,49 @@ import { messageKeyOf } from '../../core/http/problem';
           <button type="submit" class="btn btn-ghost" [disabled]="busy() || passwordForm.invalid">Cambiar contraseña</button>
         </form>
 
+        <h2 class="section-title">Tus datos y tu cuenta</h2>
+        <div class="card box">
+          <div>
+            <strong>Descargar mis datos</strong>
+            <p class="hint">Un fichero ZIP con todo lo que guardamos sobre ti: tu cuenta, tus prendas con sus fotos,
+              outfits, valoraciones y permisos.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" (click)="exportData()" [disabled]="busy()">
+            {{ exporting() ? 'Preparando el ZIP…' : 'Descargar mis datos' }}
+          </button>
+        </div>
+
+        @if (m.status !== 'PENDING_DELETION') {
+          <div class="card box danger-zone">
+            <div>
+              <strong>Borrar mi cuenta</strong>
+              <p class="hint">Tendrás 14 días para arrepentirte. Después borraremos tu cuenta, tus prendas y todas
+                tus fotos, y no se podrán recuperar. Si quieres, descarga antes tus datos.</p>
+            </div>
+            @if (!confirmingDeletion()) {
+              <button type="button" class="btn btn-danger" (click)="confirmingDeletion.set(true)">Borrar mi cuenta</button>
+            } @else {
+              <form class="confirm" [formGroup]="deletionForm" (ngSubmit)="requestDeletion()">
+                <div class="field">
+                  <label for="delete-password">Escribe tu contraseña para confirmar</label>
+                  <input id="delete-password" class="input" type="password" formControlName="password"
+                         autocomplete="current-password" />
+                </div>
+                <label class="check">
+                  <input type="checkbox" formControlName="understood" />
+                  <span>Entiendo que pasados 14 días se borrará todo y no se podrá recuperar.</span>
+                </label>
+                <div class="actions">
+                  <button type="button" class="btn btn-ghost" (click)="cancelConfirmation()">No, volver</button>
+                  <button type="submit" class="btn btn-danger" [disabled]="busy() || deletionForm.invalid">
+                    Sí, borrar mi cuenta
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        }
+
         @if (problem(); as key) {
           <p class="alert alert-error" role="alert">{{ key | transloco }}</p>
         }
@@ -129,6 +184,10 @@ import { messageKeyOf } from '../../core/http/problem';
       input { flex: none; width: 44px; height: 26px; accent-color: var(--c-primary); }
     }
     .alert { margin-top: 16px; }
+    .pending { display: grid; gap: 12px; margin: 0 0 20px; p { margin: 0; } .btn { justify-self: start; } }
+    .danger-zone { margin-top: 12px; border-color: var(--c-error); }
+    .confirm { display: grid; gap: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .legal { margin-top: 28px; font-size: 14px; color: var(--c-text-2); }
     .loading { padding: 48px 0; text-align: center; color: var(--c-text-2); }
   `,
@@ -158,6 +217,12 @@ export class ProfilePage implements OnInit {
   readonly passwordForm = this.fb.nonNullable.group({
     currentPassword: ['', Validators.required],
     newPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
+  });
+  readonly exporting = signal(false);
+  readonly confirmingDeletion = signal(false);
+  readonly deletionForm = this.fb.nonNullable.group({
+    password: ['', Validators.required],
+    understood: [false, Validators.requiredTrue],
   });
 
   ngOnInit(): void {
@@ -194,6 +259,47 @@ export class ProfilePage implements OnInit {
 
   logout(): void {
     void this.auth.logout();
+  }
+
+  /** Descarga el ZIP: se crea un enlace temporal al Blob y se «pulsa» para que el navegador lo guarde. */
+  async exportData(): Promise<void> {
+    this.exporting.set(true);
+    await this.run(async () => {
+      const res = await firstValueFrom(this.api.exportData());
+      const name = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'outfitario-mis-datos.zip';
+      const url = URL.createObjectURL(res.body!);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.showToast('Tus datos se están descargando');
+    });
+    this.exporting.set(false);
+  }
+
+  /** Tras pedir la baja se cierran todas las sesiones: se sale al login con el aviso de la fecha. */
+  async requestDeletion(): Promise<void> {
+    await this.run(async () => {
+      const me = await firstValueFrom(this.api.requestDeletion(this.deletionForm.getRawValue().password));
+      await this.auth.logout({ baja: me.deletionScheduledAt ?? '' });
+    });
+  }
+
+  async cancelDeletion(): Promise<void> {
+    await this.run(async () => {
+      this.setMe(await firstValueFrom(this.api.cancelDeletion()));
+      this.showToast('¡Qué bien que te quedes! Tu cuenta sigue activa.');
+    });
+  }
+
+  cancelConfirmation(): void {
+    this.confirmingDeletion.set(false);
+    this.deletionForm.reset();
+  }
+
+  formatDate(iso: string | null): string {
+    return iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   }
 
   private setMe(me: Me): void {

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,8 @@ class RegistrationApiTest {
     TokenService tokens;
     @Autowired
     UserRepository users;
+    @Autowired
+    JdbcTemplate jdbc;
 
     private static String body(String email, String password, LocalDate birthDate, boolean acceptTerms) {
         return """
@@ -93,8 +96,12 @@ class RegistrationApiTest {
     void elPerfilPermiteCambiarDatosConsentimientosYContraseña() throws Exception {
         String demo = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow()).value();
 
+        // La cuenta demo cambia al usar la app: se compara con lo que hay en la BD, no con un número fijo
+        int garments = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM garments g JOIN users u ON u.id = g.user_id
+                WHERE u.email = 'demo@outfitario.test' AND g.status IN ('ACTIVE','IN_LAUNDRY')""", Integer.class);
         mvc.perform(get("/api/v1/me").header("Authorization", demo))
-                .andExpect(jsonPath("$.stats.garments").value(19))
+                .andExpect(jsonPath("$.stats.garments").value(garments))
                 .andExpect(jsonPath("$.consents.AI_GARMENT_ANALYSIS").value(true));
 
         mvc.perform(patch("/api/v1/me").header("Authorization", demo).contentType(MediaType.APPLICATION_JSON)

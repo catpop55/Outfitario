@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -50,6 +51,8 @@ class GarmentApiTest {
     TokenService tokens;
     @Autowired
     UserRepository users;
+    @Autowired
+    JdbcTemplate jdbc;
 
     String demo;
     String admin;
@@ -131,9 +134,12 @@ class GarmentApiTest {
 
     @Test
     void unCodigoDeCatalogoInventadoSeRechaza() throws Exception {
+        int active = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM garments g JOIN users u ON u.id = g.user_id
+                WHERE u.email = 'demo@outfitario.test' AND g.status IN ('ACTIVE')""", Integer.class);
         String list = mvc.perform(get("/api/v1/garments?status=ACTIVE").header("Authorization", demo))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(19))
+                .andExpect(jsonPath("$.totalElements").value(active))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String id = JsonPath.read(list, "$.content[0].id");
 

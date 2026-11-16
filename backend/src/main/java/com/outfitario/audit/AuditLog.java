@@ -42,4 +42,11 @@ public class AuditLog {
         this.metadata = metadata;
         this.createdAt = now;
     }
+
+    /** Acción hecha por una tarea automática (p. ej. el borrado definitivo de una cuenta). */
+    public static AuditLog system(String action, Map<String, Object> metadata, Instant now) {
+        AuditLog log = new AuditLog(null, action, metadata, now);
+        log.actorType = "SYSTEM";
+        return log;
+    }
 }

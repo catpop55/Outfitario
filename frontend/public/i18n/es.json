@@ -253,7 +253,7 @@
     "underage": "Outfitario es solo para mayores de 18 años.",
     "invalidBirthDate": "Revisa la fecha de nacimiento.",
     "emailTaken": "Ya hay una cuenta con ese email. ¿Quieres iniciar sesión?",
-    "invalidToken": "El enlace no es válido o ha caducado. Vuelve a registrarte para recibir otro.",
+    "invalidToken": "El enlace no es válido o ha caducado. Pide uno nuevo.",
     "wrongPassword": "La contraseña actual no es correcta."
   },
   "register": {
@@ -349,5 +349,9 @@
   },
   "shopForm": {
     "photoRequired": "Primero haz (o elige) una foto de la prenda."
+  },
+  "account": {
+    "alreadyPendingDeletion": "Tu cuenta ya está pendiente de baja.",
+    "notPendingDeletion": "Tu cuenta no tiene ninguna baja pendiente."
   }
 }

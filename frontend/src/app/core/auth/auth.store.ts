@@ -58,6 +58,15 @@ export class AuthStore {
     await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/verify-email`, { token }));
   }
 
+  /** Envía el enlace para restablecer la contraseña (el servidor responde igual exista o no la cuenta). */
+  async forgotPassword(email: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/forgot-password`, { email }));
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/reset-password`, { token, newPassword }));
+  }
+
   /** Pide un nuevo access token usando la cookie del refresh token. Devuelve false si la sesión caducó. */
   async refresh(): Promise<boolean> {
     try {
@@ -72,12 +81,13 @@ export class AuthStore {
     }
   }
 
-  async logout(): Promise<void> {
+  /** Cierra la sesión y vuelve al login (queryParams permite enseñar allí un aviso, p. ej. tras pedir la baja). */
+  async logout(queryParams?: Record<string, string>): Promise<void> {
     try {
       await firstValueFrom(this.http.post(`${environment.apiUrl}/auth/logout`, {}, { withCredentials: true }));
     } finally {
       this.clear();
-      await this.router.navigateByUrl('/auth/login');
+      await this.router.navigate(['/auth/login'], { queryParams });
     }
   }
 

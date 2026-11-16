@@ -76,19 +76,21 @@ class OutfitApiTest {
         String first = JsonPath.read(body, "$.outfits[0].id");
         String second = JsonPath.read(body, "$.outfits[1].id");
         Long demoId = users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow().getId();
-        int before = preferences.findByUserId(demoId).size();
+        int before = interactions(demoId);
 
         // Me gusta → el usuario consintió la personalización, así que se aprenden sus rasgos
-        mvc.perform(post("/api/v1/outfits/" + first + "/feedback").header("Authorization", demo)
+        String liked = mvc.perform(post("/api/v1/outfits/" + first + "/feedback").header("Authorization", demo)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
-        assertThat(preferences.findByUserId(demoId).size()).isGreaterThan(before);
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        int wornBefore = JsonPath.read(liked, "$.garments[0].timesWorn");
+        assertThat(interactions(demoId)).isGreaterThan(before);
 
         // Me lo pongo → pasa a guardados y suma un uso a cada prenda
         mvc.perform(post("/api/v1/outfits/" + first + "/feedback").header("Authorization", demo)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"WEAR\"}"))
                 .andExpect(jsonPath("$.status").value("SAVED"))
-                .andExpect(jsonPath("$.garments[0].timesWorn").value(1));
+                .andExpect(jsonPath("$.garments[0].timesWorn").value(wornBefore + 1));
         mvc.perform(get("/api/v1/outfits").header("Authorization", demo))
                 .andExpect(jsonPath("$[?(@.id == '" + first + "')]").exists());
 
@@ -126,5 +128,9 @@ class OutfitApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outfits").isEmpty())
                 .andExpect(jsonPath("$.missing").isNotEmpty());
+    }
+
+    private int interactions(Long userId) {
+        return preferences.findByUserId(userId).stream().mapToInt(p -> p.getInteractions()).sum();
     }
 }

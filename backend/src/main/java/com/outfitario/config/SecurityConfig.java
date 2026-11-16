@@ -2,7 +2,6 @@ package com.outfitario.config;
 
 import com.outfitario.user.Role;
 import com.outfitario.user.UserRepository;
-import com.outfitario.user.UserStatus;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -102,7 +101,7 @@ public class SecurityConfig {
                 .map(u -> org.springframework.security.core.userdetails.User.withUsername(u.getEmail())
                         .password(u.getPasswordHash() == null ? "" : u.getPasswordHash())
                         .authorities(u.getRoles().stream().map(Role::getName).toArray(String[]::new))
-                        .disabled(u.getStatus() != UserStatus.ACTIVE)
+                        .disabled(!u.canSignIn())
                         .accountLocked(u.isLocked(Instant.now()))
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("not found"));

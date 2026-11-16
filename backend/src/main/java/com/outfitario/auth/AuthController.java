@@ -31,13 +31,16 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenService refreshTokens;
     private final RegistrationService registration;
+    private final PasswordResetService passwordReset;
     private final List<String> allowedOrigins;
 
     public AuthController(AuthService authService, RefreshTokenService refreshTokens, RegistrationService registration,
+                          PasswordResetService passwordReset,
                           @Value("${outfitario.cors.allowed-origins}") List<String> allowedOrigins) {
         this.authService = authService;
         this.refreshTokens = refreshTokens;
         this.registration = registration;
+        this.passwordReset = passwordReset;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -61,6 +64,12 @@ public class AuthController {
 
     public record VerifyEmailRequest(@NotBlank @Size(max = 100) String token) {}
 
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    public record ResetPasswordRequest(@NotBlank @Size(max = 100) String token,
+                                       @NotBlank @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH)
+                                       String newPassword) {}
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public RegisterResponse register(@Valid @RequestBody RegisterRequest r,
@@ -74,6 +83,19 @@ public class AuthController {
     @PostMapping("/verify-email")
     public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         registration.verifyEmail(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 202 siempre, exista o no la cuenta: así no se puede averiguar qué emails están registrados. */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordReset.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordReset.reset(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
     }
 
