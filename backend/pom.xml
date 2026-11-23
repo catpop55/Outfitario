@@ -34,7 +34,7 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>3.1.1</version>
+			<version>3.2.1</version>
 		</dependency>
 		<!-- SDK oficial de la API de Claude (análisis de prendas) -->
 		<dependency>
