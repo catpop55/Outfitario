@@ -1,0 +1,48 @@
+# tryon-service · probador virtual (prototipo)
+
+Servicio local que viste la foto de una persona con la foto de una prenda. Lo usa el backend
+(`/api/v1/tryon`) y la pantalla **Probador** de la app. Es un **prototipo de desarrollo**: escucha solo en
+`127.0.0.1` y no tiene autenticación propia.
+
+## Piezas y licencias
+
+| Pieza | Licencia | Uso comercial |
+|---|---|---|
+| [FASHN VTON v1.5](https://github.com/fashn-AI/fashn-vton-1.5) (código y pesos) | Apache-2.0 | Sí |
+| DWPose / YOLOX (detección de la postura, los descarga FASHN) | Apache-2.0 | Sí |
+| FASHN Human Parser (los descarga FASHN) | **pendiente de revisar** | ? |
+| [SDXL base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) (genera los modelos) | CreativeML Open RAIL++-M | Sí, con sus restricciones de uso |
+
+Los modelos de `models/` son **personas ficticias** generadas por IA con `gen_models.py`: no son fotos de nadie.
+
+## Arranque
+
+Necesita una GPU NVIDIA (unos 3 GB de VRAM; en un portátil con RTX 4060 tarda ~50 s por prenda).
+
+```bash
+git clone https://github.com/fashn-AI/fashn-vton-1.5.git fashn-vton
+cd fashn-vton
+python -m venv .venv
+.venv/Scripts/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+.venv/Scripts/python -m pip install -e . fastapi uvicorn python-multipart
+.venv/Scripts/python scripts/download_weights.py --weights-dir ./weights
+
+# desde la carpeta tryon-service de Outfitario:
+<ruta>/fashn-vton/.venv/Scripts/python server.py --weights <ruta>/fashn-vton/weights --models ./models
+```
+
+El backend lo busca en `TRYON_URL` (por defecto `http://127.0.0.1:8090`).
+
+## Endpoints
+
+- `GET /models`: modelos disponibles (`models/models.json`).
+- `GET /models/{id}/image`: foto del modelo.
+- `POST /tryon` (multipart): `garment`, `category` (`tops` | `bottoms` | `one-pieces`), `photo_type`
+  (`model` | `flat-lay`), `seed` y la persona: `model_id` o `person` (imagen, para encadenar prendas).
+  Devuelve un PNG.
+
+## Generar más modelos
+
+```bash
+<venv con diffusers>/python gen_models.py salida 3   # 3 variantes por modelo; se eligen a mano las buenas
+```

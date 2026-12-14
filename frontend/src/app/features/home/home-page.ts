@@ -67,6 +67,11 @@ import { FeedbackEvent, OutfitCard } from '../outfits/outfit-card';
           <strong>Modo tienda</strong>
           <small>Hazle una foto antes de comprar</small>
         </a>
+        <a class="card shortcut" routerLink="/probador">
+          <span aria-hidden="true">🪞</span>
+          <strong>Probador</strong>
+          <small>Mira cómo quedan tus prendas puestas</small>
+        </a>
       </div>
 
       @if (me(); as m) {

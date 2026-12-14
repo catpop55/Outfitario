@@ -54,6 +54,8 @@ outfitario:
   ai:
     provider: ${AI_PROVIDER:manual}  # manual (gratis) | claude
     model: ${AI_MODEL:claude-opus-5-5}
+  tryon:
+    url: ${TRYON_URL:http://127.0.0.1:8090}   # servicio del probador virtual (prototipo, tryon-service/)
 
 ---
 # Perfil de desarrollo: datos de demo y trazas detalladas

@@ -4,7 +4,7 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 16/11/2026 · funciones RGPD (commit `e9718d0`) y correcciones de la sección 3.
+> **Última actualización:** 14/12/2026 · prototipo del probador virtual (FASHN VTON) con modelos generados por IA; se descarta el avatar 3D.
 
 ## Cómo usar este documento
 
@@ -37,8 +37,8 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 78 en 15 clases | ✅ Todos en verde (16/11/2026) |
-| Frontend | 14 en 5 ficheros | ✅ Todos en verde, pero solo cubren utilidades: **ninguna pantalla tiene test** |
+| Backend | 82 en 16 clases | ✅ Todos en verde (14/12/2026) |
+| Frontend | 14 en 5 ficheros | ✅ Todos en verde (14/12/2026), pero solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
 | Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
@@ -66,6 +66,7 @@
 | `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas. |
+| `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen; ignora el calzado y pasa la opción «prenda en plano»; sin nada que se pueda probar da `tryon.nothingToWear`; si el resultado ya está en caché no llama al servicio. |
 | `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
 
 ### Frontend (`frontend/src/app/`)
@@ -82,6 +83,9 @@
 
 - Sesión anterior (octubre de 2026): armario con foto, outfits, «¿Qué me falta?», modo tienda, registro y perfil, con la cuenta demo.
 - 16/11/2026 (probado por el usuario): recuperar la contraseña con el enlace del log, pedir la baja y cancelarla, y descargar el ZIP de datos.
+- 14/12/2026: probador de extremo a extremo (login demo → `POST /api/v1/tryon` → `tryon-service` en la GPU): Lucía con la
+  camisa del usuario, 53 s, y el resultado queda en caché en `users/{id}/tryon/`.
+- 14/12/2026 (probado por el usuario): pantalla «Probador» con la camisa y unos vaqueros subidos por el usuario: «funciona bastante bien».
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---
@@ -172,6 +176,7 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] Conexión a la BD con `sslMode=REQUIRED` en producción.
 - [ ] El usuario `outfitario_app` de MySQL no tiene permisos de DDL ni sobre otras bases de datos.
 - [ ] Auditoría de dependencias: `mvnw dependency-check:check` (OWASP) y `npm audit --omit=dev` sin vulnerabilidades altas.
+      (17/11/2026: `npm install` avisa de 6 vulnerabilidades, 4 altas, sin revisar si afectan a producción o solo a desarrollo.)
 - [ ] Escaneo dinámico con OWASP ZAP (*baseline* y luego *full*) contra el despliegue Docker.
 
 ### Privacidad (RGPD)
@@ -180,7 +185,9 @@ posible, en una comprobación manual documentada aquí con la fecha.
       columna `user_id` y comprobar que todas aparecen en la exportación.
 - [ ] La exportación incluye las fotos (el test actual usa la demo, que puede no tener ninguna con fichero real).
 - [ ] Tras el borrado definitivo no queda ninguna fila con el `user_id` en ninguna tabla (comprobar con `information_schema`).
-- [ ] RN-13: retirar el consentimiento de fotos corporales borra esas fotos (cuando exista el probador).
+- [ ] RN-13: retirar el consentimiento de fotos corporales borra esas fotos (cuando el probador use fotos reales del usuario;
+      el prototipo solo usa modelos generados por IA). Antes de usar fotos reales: consentimiento explícito y aviso legal.
+- [ ] La exportación de datos no incluye todavía los resultados del probador (`users/{id}/tryon/`); sí se borran con la cuenta.
 - [ ] Retirar el consentimiento `PERSONALIZATION` deja de aprender de las valoraciones.
 - [ ] Los emails del log están enmascarados (`LoggingMailSender.mask`); falta un test unitario.
 
@@ -202,7 +209,7 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] RN-18: la candidata comprada pasa a `ACTIVE` con origen `SHOP_SCAN` y conserva el precio.
 - [ ] Zona horaria: «hoy» se calcula en Europe/Madrid (probar a las 00:30 de Madrid, que en UTC aún es ayer).
 - [ ] Concurrencia: dos peticiones simultáneas de «me lo pongo» o de compra del mismo escaneo.
-- [ ] Funcionalidades F1 aún sin implementar, que necesitarán sus tests: onboarding, avatar 2D, outfit manual,
+- [ ] Funcionalidades F1 aún sin implementar, que necesitarán sus tests: onboarding, outfit manual,
       estadísticas, panel de administración, planes y límites, feature flags, plazos de solicitudes RGPD.
 
 ### Frontend (ninguna pantalla tiene test todavía)
@@ -214,6 +221,23 @@ posible, en una comprobación manual documentada aquí con la fecha.
       (exportar, baja y cancelación), textos legales y aviso de baja en el `Shell`.
 - [ ] `compressImage`: reduce la foto y quita metadatos en el navegador.
 - [ ] PWA: se instala, el *service worker* no cachea respuestas de `/api`, funciona sin conexión lo que deba.
+
+### Probador virtual (prototipo, `tryon/` + `tryon-service/`)
+- [ ] `TryOnController`: test de API (sin sesión 401, modelo inválido 400, más de 3 prendas 400, prenda de otro usuario
+      no se usa, servicio caído → 503 `tryon.unavailable`). La imagen de los modelos es pública: comprobar que solo
+      acepta ids `[a-z0-9_-]`.
+- [ ] `TryOnClient` contra un servidor simulado (timeout de 5 min, error 500 del servicio).
+- [ ] Pantalla `tryon-page.ts`: sin test (lista solo prendas con foto, máximo 3, cancelar, libera las URL de los blobs).
+- [ ] Licencias: FASHN VTON (Apache-2.0), DWPose (Apache-2.0) y SDXL (OpenRAIL++-M) revisadas; **falta revisar la del
+      FASHN Human Parser** antes de cualquier uso comercial.
+- [ ] Rendimiento: ~50 s por prenda en la RTX 4060 del portátil y la petición se queda bloqueada todo ese tiempo; para
+      producción hace falta GPU de servidor y trabajos asíncronos (cola + consulta del estado). DWPose va por CPU
+      (onnxruntime no encuentra cuDNN 9).
+- [ ] Las prendas de ejemplo de la cuenta demo no tienen foto y no salen en el probador; no se puede añadir foto a una
+      prenda ya creada.
+- [ ] Las fotos de modelos (`tryon-service/models/*.png`) pesan ~1 MB cada una: pasarlas a JPG/WebP.
+- [ ] `frontend/public/laboratorio/` tiene fotos reales del usuario (pruebas antiguas): está en `.gitignore`, pero
+      **`ng build` las copia a `dist`**, así que hay que borrarla (o moverla) antes de construir para producción.
 
 ### Extremo a extremo (Playwright, contra el backend real)
 - [ ] Registro → verificar email (leyendo el enlace del log) → login → onboarding.
