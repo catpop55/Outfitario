@@ -81,7 +81,7 @@ def model_image(model_id: str):
 @app.post('/tryon')
 def tryon(garment: UploadFile = File(...), category: str = Form(...), photo_type: str = Form('model'),
           model_id: str | None = Form(None), person: UploadFile | None = File(None), seed: int = Form(42),
-          steps: int = Form(30)):
+          steps: int = Form(15)):
     """Persona: un modelo (model_id) o una imagen (person, p. ej. el resultado de la pasada anterior)."""
     if category not in CATEGORIES or photo_type not in PHOTO_TYPES:
         raise HTTPException(400, 'Categoría o tipo de foto no válidos')

@@ -230,7 +230,10 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] Pantalla `tryon-page.ts`: sin test (lista solo prendas con foto, máximo 3, cancelar, libera las URL de los blobs).
 - [ ] Licencias: FASHN VTON (Apache-2.0), DWPose (Apache-2.0) y SDXL (OpenRAIL++-M) revisadas; **falta revisar la del
       FASHN Human Parser** antes de cualquier uso comercial.
-- [ ] Rendimiento: ~50 s por prenda en la RTX 4060 del portátil y la petición se queda bloqueada todo ese tiempo; para
+- [ ] Rendimiento: ~35 s por prenda en la RTX 4060 del portátil con 20 pasos (`outfitario.tryon.steps`; antes 30 pasos y
+      ~52 s). Comparado a ojo el 14/12/2026 con una camisa blanca y una camiseta con logo: 15 pasos ≈ 30; con 10 (~18 s)
+      la tela y los bordes se ablandan un poco. Falta probarlo con estampados finos (rayas, cuadros).
+      La petición se queda bloqueada todo ese tiempo; para
       producción hace falta GPU de servidor y trabajos asíncronos (cola + consulta del estado). DWPose va por CPU
       (onnxruntime no encuentra cuDNN 9).
 - [ ] Las prendas de ejemplo de la cuenta demo no tienen foto y no salen en el probador; no se puede añadir foto a una
