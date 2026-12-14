@@ -43,6 +43,7 @@ export const routes: Routes = [
       { path: 'outfits', loadComponent: () => import('./features/outfits/outfits-page').then(m => m.OutfitsPage) },
       { path: 'tienda', loadComponent: () => import('./features/shop/shop-page').then(m => m.ShopPage) },
       { path: 'que-me-falta', loadComponent: () => import('./features/insights/gaps-page').then(m => m.GapsPage) },
+      { path: 'probador', loadComponent: () => import('./features/tryon/tryon-page').then(m => m.TryOnPage) },
       { path: 'perfil', loadComponent: () => import('./features/profile/profile-page').then(m => m.ProfilePage) },
       {
         path: 'admin',

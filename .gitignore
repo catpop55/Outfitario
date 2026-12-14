@@ -16,3 +16,6 @@ backups/
 
 # Despliegue
 deploy/.env.prod
+
+# Fotos de prueba (prendas reales del usuario): no se suben
+frontend/public/laboratorio/

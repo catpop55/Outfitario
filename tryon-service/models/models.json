@@ -1,0 +1,7 @@
+[
+  {"id": "lucia", "name": "Lucía", "description": "Mujer delgada, piel clara, pelo largo castaño", "file": "lucia.png"},
+  {"id": "amara", "name": "Amara", "description": "Mujer con curvas, piel oscura, pelo rizado", "file": "amara.png"},
+  {"id": "mei", "name": "Mei", "description": "Mujer menuda, rasgos asiáticos, pelo recogido", "file": "mei.png"},
+  {"id": "carlos", "name": "Carlos", "description": "Hombre de complexión media, piel morena, pelo corto oscuro", "file": "carlos.png"},
+  {"id": "jorge", "name": "Jorge", "description": "Hombre de unos cincuenta, pelo canoso", "file": "jorge.png"}
+]

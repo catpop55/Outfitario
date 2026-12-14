@@ -56,6 +56,7 @@ public class SecurityConfig {
                         "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                 // /media no lleva JWT (una etiqueta <img> no puede enviarlo): la protege la firma HMAC de la URL
                 .requestMatchers(HttpMethod.GET, "/api/v1/catalog/**", "/api/v1/legal/**", "/api/v1/media",
+                        "/api/v1/tryon/models/*/image",
                         "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
