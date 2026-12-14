@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { MeApi } from '../api/me.api';
 import { TabBar } from '../../shared/layout/tab-bar';
+import { TryOnIndicator } from '../tryon/tryon-indicator';
 
 /**
  * Marco de las pantallas privadas: la pantalla de cada ruta + la barra inferior común.
@@ -14,11 +15,12 @@ import { TabBar } from '../../shared/layout/tab-bar';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, TabBar],
+  imports: [RouterOutlet, TabBar, TryOnIndicator],
   template: `
     @if (ready()) {
       <router-outlet />
       @if (!pendingDeletion()) {
+        <app-tryon-indicator />
         <app-tab-bar />
       }
     }

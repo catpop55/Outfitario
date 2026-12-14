@@ -24,7 +24,12 @@ public class TryOnClient {
 
     public record ModelInfo(String id, String name, String description) {}
 
+    /** Paso de difusión de la generación en curso en el servicio (solo hay una a la vez). */
+    public record Progress(boolean busy, int step, int total) {}
+
     private final RestClient http;
+    /** Para consultas rápidas (progreso): si el servicio tarda, mejor no saberlo que bloquear la respuesta. */
+    private final RestClient quick;
     /** Pasos del modelo de difusión: el tiempo es proporcional. Con 15-20 la calidad es igual que con 30 (probado). */
     private final int steps;
 
@@ -35,10 +40,21 @@ public class TryOnClient {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(Duration.ofMinutes(5));
         this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+        JdkClientHttpRequestFactory quickFactory = new JdkClientHttpRequestFactory(jdk);
+        quickFactory.setReadTimeout(Duration.ofSeconds(1));
+        this.quick = RestClient.builder().baseUrl(baseUrl).requestFactory(quickFactory).build();
     }
 
     public List<ModelInfo> models() {
         return call(() -> http.get().uri("/models").retrieve().body(new ParameterizedTypeReference<List<ModelInfo>>() {}));
+    }
+
+    public java.util.Optional<Progress> progress() {
+        try {
+            return java.util.Optional.ofNullable(quick.get().uri("/progress").retrieve().body(Progress.class));
+        } catch (RestClientException e) {
+            return java.util.Optional.empty();
+        }
     }
 
     public byte[] modelImage(String modelId) {

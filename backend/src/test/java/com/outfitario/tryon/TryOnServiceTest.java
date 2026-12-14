@@ -15,6 +15,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import java.io.UncheckedIOException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,13 +59,17 @@ class TryOnServiceTest {
         garment("jeans", Slot.BOTTOM);
         garment("shirt", Slot.TOP);
 
-        service.tryOn(USER, new TryOnRequest("lucia", List.of("coat", "jeans", "shirt"), false, 42));
+        List<Integer> progress = new ArrayList<>();
+        boolean finished = service.generate(service.prepare(USER, new TryOnRequest("lucia", List.of("coat", "jeans", "shirt"), 42)),
+                progress::add, () -> false);
 
+        assertThat(finished).isTrue();
+        assertThat(progress).containsExactly(1, 2, 3);   // avisa antes de cada prenda
         InOrder order = inOrder(client);
         // primera pasada sobre el modelo; las siguientes, sobre la imagen anterior
-        order.verify(client).tryOn(eq("lucia"), isNull(), eq(photo("jeans")), eq("bottoms"), eq("model"), eq(42));
-        order.verify(client).tryOn(eq("lucia"), any(byte[].class), eq(photo("shirt")), eq("tops"), eq("model"), eq(42));
-        order.verify(client).tryOn(eq("lucia"), any(byte[].class), eq(photo("coat")), eq("tops"), eq("model"), eq(42));
+        order.verify(client).tryOn(eq("lucia"), isNull(), eq(photo("jeans")), eq("bottoms"), eq("auto"), eq(42));
+        order.verify(client).tryOn(eq("lucia"), any(byte[].class), eq(photo("shirt")), eq("tops"), eq("auto"), eq(42));
+        order.verify(client).tryOn(eq("lucia"), any(byte[].class), eq(photo("coat")), eq("tops"), eq("auto"), eq(42));
         verify(storage).put(anyString(), any(), eq("image/png"));
     }
 
@@ -73,9 +78,11 @@ class TryOnServiceTest {
         garment("shoes", Slot.FOOTWEAR);
         garment("tee", Slot.TOP);
 
-        service.tryOn(USER, new TryOnRequest("lucia", List.of("shoes", "tee"), true, 1));
+        TryOnService.Plan plan = service.prepare(USER, new TryOnRequest("lucia", List.of("shoes", "tee"), 1));
+        assertThat(plan.garments()).isEqualTo(1);
+        service.generate(plan, n -> {}, () -> false);
 
-        verify(client).tryOn(eq("lucia"), isNull(), eq(photo("tee")), eq("tops"), eq("flat-lay"), eq(1));
+        verify(client).tryOn(eq("lucia"), isNull(), eq(photo("tee")), eq("tops"), eq("auto"), eq(1));
         verify(client, never()).tryOn(any(), any(), eq(photo("shoes")), anyString(), anyString(), anyInt());
     }
 
@@ -83,23 +90,38 @@ class TryOnServiceTest {
     void sinNadaQueVestirDaError() {
         garment("bag", Slot.BAG);
 
-        assertThatThrownBy(() -> service.tryOn(USER, new TryOnRequest("lucia", List.of("bag"), false, 42)))
+        assertThatThrownBy(() -> service.prepare(USER, new TryOnRequest("lucia", List.of("bag"), 42)))
                 .isInstanceOf(DomainException.class)
                 .hasMessage("tryon.nothingToWear");
     }
 
     @Test
-    void siYaSeHabiaGeneradoNoVuelveALlamarAlServicio() {
+    void sabeSiYaSeHabiaGeneradoLoMismo() {
         garment("tee", Slot.TOP);
-        when(storage.get(anyString())).thenAnswer(inv -> {
-            String key = inv.getArgument(0);
-            return key.contains("/tryon/") ? new byte[]{9} : key.getBytes();
-        });
+        TryOnService.Plan plan = service.prepare(USER, new TryOnRequest("lucia", List.of("tee"), 42));
+        assertThat(service.isCached(plan)).isFalse();
 
-        byte[] image = service.tryOn(USER, new TryOnRequest("lucia", List.of("tee"), false, 42));
+        when(storage.get(anyString())).thenAnswer(inv -> inv.getArgument(0, String.class).getBytes());
+        assertThat(service.isCached(plan)).isTrue();
+        assertThat(plan.resultKey()).startsWith("users/" + USER + "/tryon/").endsWith(".png");
+        // otra variante (otra semilla) es otro resultado
+        assertThat(service.prepare(USER, new TryOnRequest("lucia", List.of("tee"), 43)).resultKey())
+                .isNotEqualTo(plan.resultKey());
+    }
 
-        assertThat(image).containsExactly(9);
-        verify(client, never()).tryOn(any(), any(), any(), anyString(), anyString(), anyInt());
+    @Test
+    void siSeCancelaAMediasNoSigueNiGuardaNada() {
+        garment("jeans", Slot.BOTTOM);
+        garment("shirt", Slot.TOP);
+        TryOnService.Plan plan = service.prepare(USER, new TryOnRequest("lucia", List.of("jeans", "shirt"), 42));
+        List<Integer> progress = new ArrayList<>();
+
+        boolean finished = service.generate(plan, progress::add, () -> !progress.isEmpty());   // se cancela tras empezar
+
+        assertThat(finished).isFalse();
+        assertThat(progress).containsExactly(1);
+        verify(client, never()).tryOn(any(), any(), eq(photo("shirt")), anyString(), anyString(), anyInt());
+        verify(storage, never()).put(anyString(), any(), anyString());
     }
 
     // -----------------------------------------------------------------------------------------------------------
