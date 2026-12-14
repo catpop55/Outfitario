@@ -48,6 +48,7 @@ public class GarmentMapper {
                 g.getStyles().stream().map(Style::getCode).collect(Collectors.toCollection(TreeSet::new)),
                 Set.copyOf(g.getSeasons()),
                 imageUrl(g, GarmentImage.ImageType.ORIGINAL),
+                imageUrl(g, GarmentImage.ImageType.CUTOUT),
                 imageUrl(g, GarmentImage.ImageType.THUMBNAIL),
                 g.getAiAnalyzedAt() != null,
                 g.getCreatedAt());

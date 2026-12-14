@@ -34,6 +34,8 @@ export interface Garment {
   seasons: Season[];
   /** URLs firmadas y temporales (1 h): se pueden poner directamente en un <img>. */
   imageUrl: string | null;
+  /** La prenda sin fondo (PNG transparente), si se ha podido recortar. La miniatura también va sin fondo. */
+  cutoutUrl: string | null;
   thumbnailUrl: string | null;
   aiSuggested: boolean;
   createdAt: string | null;
@@ -87,6 +89,16 @@ export class GarmentApi {
   /** «Me la he puesto» (hoy si no se indica la fecha, en formato AAAA-MM-DD). */
   markWorn(id: string, date?: string): Observable<Garment> {
     return this.http.post<Garment>(`${this.url}/${encodeURIComponent(id)}/worn`, date ? { date } : {});
+  }
+
+  /** Quita el fondo a la foto (o lo vuelve a intentar). 503 si el servicio de imágenes no responde. */
+  removeBackground(id: string): Observable<Garment> {
+    return this.http.post<Garment>(`${this.url}/${encodeURIComponent(id)}/cutout`, {});
+  }
+
+  /** Vuelve a la foto original, con su fondo. */
+  restoreOriginalPhoto(id: string): Observable<Garment> {
+    return this.http.delete<Garment>(`${this.url}/${encodeURIComponent(id)}/cutout`);
   }
 
   /** Alta con foto: multipart/form-data (el navegador pone la cabecera Content-Type con el boundary). */

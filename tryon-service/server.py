@@ -5,11 +5,14 @@ Viste la foto de una persona con la foto de una prenda usando FASHN VTON v1.5 (A
 https://github.com/fashn-AI/fashn-vton-1.5). Solo lo llama el backend: escucha en 127.0.0.1 y no tiene
 autenticación propia.
 
+También quita el fondo a las fotos de las prendas (/cutout) con ISNet (rembg, MIT; modelo isnet-general-use,
+Apache-2.0). Va por CPU: ~1 s por foto, no necesita la GPU.
+
 Las personas son modelos ficticios generados por IA (carpeta MODELS_DIR, ver gen_models.py): todavía no se usan
 fotos de usuarios.
 
 Arranque (con el entorno donde está instalado fashn_vton):
-    python server.py --weights C:/ruta/fashn-vton-1.5/weights --models ./models
+    python server.py --weights C:/ruta/fashn-vton-1.5/weights --models ./models [--cutout-models C:/ruta/rembg]
 """
 import argparse
 import io
@@ -27,12 +30,19 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--weights', required=True, help='carpeta de pesos de FASHN VTON')
 parser.add_argument('--models', default=os.path.join(os.path.dirname(__file__), 'models'), help='fotos de los modelos')
 parser.add_argument('--port', type=int, default=8090)
+parser.add_argument('--cutout-models', help='carpeta donde rembg guarda sus modelos (por defecto ~/.u2net)')
 args = parser.parse_args()
+if args.cutout_models:
+    os.environ['U2NET_HOME'] = args.cutout_models
 
 from fashn_vton import TryOnPipeline  # noqa: E402  (tarda: se importa tras validar los argumentos)
+from rembg import new_session, remove  # noqa: E402
 
 pipe = TryOnPipeline(weights_dir=args.weights)
 gpu = threading.Lock()  # una sola generación a la vez: la GPU no da para más
+cutout_session = new_session('isnet-general-use', providers=['CPUExecutionProvider'])
+cutout_lock = threading.Lock()
+CUTOUT_MARGIN = 0.04  # margen alrededor de la prenda recortada (fracción del lado mayor)
 app = FastAPI(title='Outfitario try-on (prototipo)')
 
 CATEGORIES = {'tops', 'bottoms', 'one-pieces'}
@@ -81,7 +91,7 @@ def model_image(model_id: str):
 @app.post('/tryon')
 def tryon(garment: UploadFile = File(...), category: str = Form(...), photo_type: str = Form('model'),
           model_id: str | None = Form(None), person: UploadFile | None = File(None), seed: int = Form(42),
-          steps: int = Form(15)):
+          steps: int = Form(20)):
     """Persona: un modelo (model_id) o una imagen (person, p. ej. el resultado de la pasada anterior)."""
     if category not in CATEGORIES or photo_type not in PHOTO_TYPES:
         raise HTTPException(400, 'Categoría o tipo de foto no válidos')
@@ -99,6 +109,28 @@ def tryon(garment: UploadFile = File(...), category: str = Form(...), photo_type
         took = time.time() - t0
     out = io.BytesIO()
     result.images[0].save(out, format='PNG')
+    return Response(out.getvalue(), media_type='image/png', headers={'X-Generation-Seconds': f'{took:.1f}'})
+
+
+@app.post('/cutout')
+def cutout(image: UploadFile = File(...)):
+    """Quita el fondo a la foto de una prenda. Devuelve un PNG con transparencia, recortado a la prenda."""
+    try:
+        img = Image.open(io.BytesIO(image.file.read())).convert('RGB')
+    except Exception:
+        raise HTTPException(400, 'Imagen no válida')
+    with cutout_lock:
+        t0 = time.time()
+        result = remove(img, session=cutout_session)
+        took = time.time() - t0
+    alpha = result.getchannel('A').point(lambda a: 255 if a > 16 else 0)
+    box = alpha.getbbox()
+    if box is None or (box[2] - box[0]) * (box[3] - box[1]) < 0.02 * img.width * img.height:
+        raise HTTPException(422, 'No se distingue ninguna prenda')
+    m = int(max(box[2] - box[0], box[3] - box[1]) * CUTOUT_MARGIN)
+    box = (max(0, box[0] - m), max(0, box[1] - m), min(img.width, box[2] + m), min(img.height, box[3] + m))
+    out = io.BytesIO()
+    result.crop(box).save(out, format='PNG', optimize=True)
     return Response(out.getvalue(), media_type='image/png', headers={'X-Generation-Seconds': f'{took:.1f}'})
 
 

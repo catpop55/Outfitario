@@ -55,6 +55,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "invalid-image", ex.getMessage());
     }
 
+    @ExceptionHandler(ServiceUnavailableException.class)
+    ProblemDetail serviceUnavailable(ServiceUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable", ex.getMessage());
+    }
+
     @ExceptionHandler(DomainException.class)
     ProblemDetail businessRule(DomainException ex) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule", ex.getMessage());

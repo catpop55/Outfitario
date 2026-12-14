@@ -239,7 +239,9 @@
     "categoryRequired": "Elige qué tipo de prenda es antes de guardarla.",
     "wornInFuture": "No puedes marcar una fecha futura.",
     "notInWardrobe": "Primero guarda la prenda en tu armario.",
-    "invalidStatusChange": "Ese cambio de estado no está permitido."
+    "invalidStatusChange": "Ese cambio de estado no está permitido.",
+    "noPhoto": "Esta prenda no tiene foto.",
+    "cutoutUnavailable": "Ahora mismo no se puede quitar el fondo. Inténtalo más tarde."
   },
   "form": {
     "colorRequired": "Elige al menos un color.",
