@@ -57,6 +57,9 @@ outfitario:
   tryon:
     url: ${TRYON_URL:http://127.0.0.1:8090}   # servicio del probador virtual (prototipo, tryon-service/)
     steps: ${TRYON_STEPS:20}   # pasos de difusión: 20 ≈ misma calidad que 30 en 2/3 del tiempo
+  imaging:
+    cutout:
+      enabled: ${CUTOUT_ENABLED:true}   # quitar el fondo a las fotos de las prendas (endpoint /cutout de tryon-service)
 
 ---
 # Perfil de desarrollo: datos de demo y trazas detalladas

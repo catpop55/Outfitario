@@ -51,9 +51,13 @@ public class GarmentImage {
     private Instant createdAt;
 
     public GarmentImage(ImageType type, String storageKey, int width, int height, int sizeBytes) {
+        this(type, storageKey, "image/jpeg", width, height, sizeBytes);
+    }
+
+    public GarmentImage(ImageType type, String storageKey, String mimeType, int width, int height, int sizeBytes) {
         this.imageType = type;
         this.storageKey = storageKey;
-        this.mimeType = "image/jpeg";
+        this.mimeType = mimeType;
         this.widthPx = width;
         this.heightPx = height;
         this.sizeBytes = sizeBytes;

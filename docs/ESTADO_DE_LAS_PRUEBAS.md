@@ -4,7 +4,8 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 14/12/2026 · prototipo del probador virtual (FASHN VTON) con modelos generados por IA; se descarta el avatar 3D.
+> **Última actualización:** 14/12/2026 · quitar el fondo a las fotos de las prendas (ISNet); antes, prototipo del probador
+> virtual (FASHN VTON) con modelos generados por IA, y se descarta el avatar 3D.
 
 ## Cómo usar este documento
 
@@ -37,7 +38,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 82 en 16 clases | ✅ Todos en verde (14/12/2026) |
+| Backend | 86 en 17 clases | ✅ Todos en verde (14/12/2026) |
 | Frontend | 14 en 5 ficheros | ✅ Todos en verde (14/12/2026), pero solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -60,6 +61,7 @@
 | `privacy/PrivacyApiTest` | La exportación es un ZIP con `datos.json` y `LEEME.txt`, sin hash de contraseña, y queda en `gdpr_requests`; sin sesión no se exporta; la baja pide la contraseña, deja la cuenta en `PENDING_DELETION`, permite login y se puede cancelar; a los 13 días no se borra y a los 15 sí, y solo queda el hash del email; una cuenta activa nunca se borra; **con la baja pendiente** solo se puede ver el perfil, exportar, cancelar y consultar catálogos (lo demás da 403, y al cancelar vuelve todo); **una cuenta suspendida o borrada** no puede seguir usando un token que aún no ha caducado (401). |
 | `wardrobe/GarmentTest` | Estados de la prenda (unitario): confirmar el borrador, no confirmar dos veces, no confirmar sin tipo, lavadora ida y vuelta, el borrador no cambia de estado, «me la he puesto» suma usos y guarda la fecha más reciente. |
 | `wardrobe/GarmentApiTest` | Ciclo completo con foto (subir, confirmar, editar, borrar); **otro usuario recibe 404** en GET y DELETE; sin sesión no se sube nada; un código de catálogo inventado se rechaza. |
+| `wardrobe/GarmentCutoutTest` | Quitar el fondo (servicio de imágenes simulado con `@MockitoBean`): al subir la foto se guarda el recorte, la miniatura es cuadrada con la prenda entera sobre gris claro y los colores salen de la prenda; volver a la foto original y recortar otra vez; si el servicio no responde, la prenda se guarda igual con su foto y «quitar el fondo» da 503 `garment.cutoutUnavailable`; otro usuario recibe 404. |
 | `integration/ColorExtractorTest` | Ignora el fondo blanco; detecta dos colores con su proporción; detecta una prenda del mismo color que el fondo. |
 | `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
 | `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo. |
@@ -85,6 +87,8 @@
 - 16/11/2026 (probado por el usuario): recuperar la contraseña con el enlace del log, pedir la baja y cancelarla, y descargar el ZIP de datos.
 - 14/12/2026: probador de extremo a extremo (login demo → `POST /api/v1/tryon` → `tryon-service` en la GPU): Lucía con la
   camisa del usuario, 53 s, y el resultado queda en caché en `users/{id}/tryon/`.
+- 14/12/2026: quitar el fondo con el servicio real (ISNet por CPU, ~1 s; ~2,3 s contando el backend) a los vaqueros
+  sobre la cama y a la camisa: recortes limpios. Probador de extremo a extremo con las dos prendas recortadas: correcto.
 - 14/12/2026 (probado por el usuario): pantalla «Probador» con la camisa y unos vaqueros subidos por el usuario: «funciona bastante bien».
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
@@ -221,6 +225,20 @@ posible, en una comprobación manual documentada aquí con la fecha.
       (exportar, baja y cancelación), textos legales y aviso de baja en el `Shell`.
 - [ ] `compressImage`: reduce la foto y quita metadatos en el navegador.
 - [ ] PWA: se instala, el *service worker* no cachea respuestas de `/api`, funciona sin conexión lo que deba.
+
+### Quitar el fondo (`BackgroundRemover`, `/cutout` de `tryon-service`)
+- [ ] Los tests de integración desactivan el recorte (`src/test/resources/config/application.yml`): solo
+      `GarmentCutoutTest` lo prueba, con el servicio simulado. Falta un test de `BackgroundRemover` contra un servidor
+      HTTP simulado (timeout, 422, respuesta vacía) y de `ImageProcessor.cutoutThumbnail` (prenda muy alargada o diminuta).
+- [ ] Revisar a ojo el recorte con fotos difíciles: prenda sobre suelo con dibujo, colgada en una percha, con otra
+      ropa al lado, prenda del mismo color que el fondo, y prendas con agujeros (encaje, rejilla).
+- [ ] Los colores de una prenda nueva salen del recorte; al quitar el fondo a una prenda ya guardada **no** se
+      recalculan (el usuario puede haberlos corregido).
+- [ ] Al volver a la foto original se borran `cutout.png` y `thumbnail-cutout.jpg` (después del commit; no se prueba,
+      como el resto de `afterCommit`). El `thumbnail.jpg` original se queda siempre en el almacenamiento.
+- [ ] Rendimiento: el recorte se hace dentro de la petición de subida (+1-2 s). Con el servicio apagado, la subida
+      espera como mucho 2 s de conexión.
+- [ ] Pantalla: botones «✂ Quitar el fondo» y «Usar la foto original» de la ficha de prenda, sin test.
 
 ### Probador virtual (prototipo, `tryon/` + `tryon-service/`)
 - [ ] `TryOnController`: test de API (sin sesión 401, modelo inválido 400, más de 3 prendas 400, prenda de otro usuario

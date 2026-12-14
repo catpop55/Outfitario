@@ -62,6 +62,18 @@ public class GarmentController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Quita el fondo a la foto (o lo vuelve a intentar). 503 si el servicio de imágenes no responde. */
+    @PostMapping("/{id}/cutout")
+    public GarmentResponse removeBackground(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return garmentService.removeBackground(jwt.getSubject(), id);
+    }
+
+    /** Vuelve a la foto original, con su fondo. */
+    @DeleteMapping("/{id}/cutout")
+    public GarmentResponse restoreOriginalPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return garmentService.restoreOriginalPhoto(jwt.getSubject(), id);
+    }
+
     /** «Me la he puesto»: suma un uso (el motor favorece rotar el armario). */
     @PostMapping("/{id}/worn")
     public GarmentResponse markWorn(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,

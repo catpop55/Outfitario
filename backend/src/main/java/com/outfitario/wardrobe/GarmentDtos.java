@@ -38,7 +38,8 @@ public final class GarmentDtos {
             Set<String> styles,
             Set<Season> seasons,
             String imageUrl,
-            String thumbnailUrl,
+            String cutoutUrl,       // la prenda sin fondo (PNG transparente), si se ha podido recortar
+            String thumbnailUrl,    // sin fondo si hay recorte
             boolean aiSuggested,
             Instant createdAt) {}
 

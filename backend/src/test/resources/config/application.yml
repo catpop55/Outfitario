@@ -1,0 +1,5 @@
+# Configuración extra para los tests (se suma a src/main/resources/application.yml).
+outfitario:
+  imaging:
+    cutout:
+      enabled: false   # los tests no dependen del servicio de imágenes de Python; el recorte se prueba con un mock

@@ -229,6 +229,10 @@ public class Garment {
         images.add(image);
     }
 
+    public void removeImage(GarmentImage.ImageType type) {
+        images.removeIf(i -> i.getImageType() == type);
+    }
+
     public Optional<GarmentImage> image(GarmentImage.ImageType type) {
         return images.stream().filter(i -> i.getImageType() == type).findFirst();
     }

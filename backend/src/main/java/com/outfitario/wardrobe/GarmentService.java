@@ -11,9 +11,11 @@ import com.outfitario.catalog.StyleRepository;
 import com.outfitario.common.DomainException;
 import com.outfitario.common.NotFoundException;
 import com.outfitario.common.PageResponse;
+import com.outfitario.common.ServiceUnavailableException;
 import com.outfitario.config.TimeConfig;
 import com.outfitario.integration.ai.GarmentAnalysis;
 import com.outfitario.integration.ai.GarmentAnalyzer;
+import com.outfitario.integration.imaging.BackgroundRemover;
 import com.outfitario.integration.imaging.ColorExtractor;
 import com.outfitario.integration.imaging.ImageProcessor;
 import com.outfitario.integration.imaging.ImageProcessor.ProcessedImage;
@@ -69,6 +71,7 @@ public class GarmentService {
     private final StyleRepository styleRepository;
     private final UserConsentRepository consentRepository;
     private final ImageProcessor imageProcessor;
+    private final BackgroundRemover backgroundRemover;
     private final ColorExtractor colorExtractor;
     private final ColorMatcher colorMatcher;
     private final GarmentAnalyzer analyzer;
@@ -93,7 +96,8 @@ public class GarmentService {
     }
 
     /**
-     * Alta con foto (CU-06): valida y limpia la imagen, genera la miniatura, detecta los colores en local,
+     * Alta con foto (CU-06): valida y limpia la imagen, quita el fondo (si el servicio de imágenes responde),
+     * genera la miniatura, detecta los colores en local,
      * pide sugerencias a la IA si está activada y hay consentimiento, y guarda la prenda como BORRADOR.
      */
     @Transactional
@@ -110,6 +114,7 @@ public class GarmentService {
     public Garment createFromPhoto(User user, byte[] upload, GarmentStatus status, GarmentSource source, String categoryCode) {
         ProcessedImage original = imageProcessor.normalize(upload);
         ProcessedImage thumbnail = imageProcessor.thumbnail(original.jpeg());
+        Optional<Cutout> cutout = cutout(original.jpeg());
 
         Optional<GarmentAnalysis> ai = analyze(user, original.jpeg());
         if (ai.map(GarmentAnalysis::notAGarment).orElse(false)) {
@@ -149,7 +154,8 @@ public class GarmentService {
 
         List<Garment.ColorPart> aiColors = ai.map(a -> partsFromCodes(a.colorCodes(), g, false)).orElse(List.of());
         g.setColorComposition(!aiColors.isEmpty() ? aiColors
-                : colorMatcher.match(colorExtractor.dominantColors(thumbnail.jpeg())));
+                : colorMatcher.match(colorExtractor.dominantColors(
+                        cutout.map(c -> c.thumbnail().jpeg()).orElse(thumbnail.jpeg()))));   // sin fondo, colores más fiables
 
         String folder = folder(user.getPublicId(), g.getPublicId());
         storage.put(folder + "/original.jpg", original.jpeg(), "image/jpeg");
@@ -159,8 +165,83 @@ public class GarmentService {
                 original.width(), original.height(), original.jpeg().length));
         g.addImage(new GarmentImage(GarmentImage.ImageType.THUMBNAIL, folder + "/thumbnail.jpg",
                 thumbnail.width(), thumbnail.height(), thumbnail.jpeg().length));
-        log.debug("Prenda {} creada como {} (IA: {})", g.getPublicId(), status, ai.isPresent());
+        cutout.ifPresent(c -> applyCutout(g, folder, c));
+        log.debug("Prenda {} creada como {} (IA: {}, sin fondo: {})", g.getPublicId(), status, ai.isPresent(), cutout.isPresent());
         return g;
+    }
+
+    /** Quita el fondo a la foto de una prenda que ya existe (o lo vuelve a intentar). */
+    @Transactional
+    public GarmentResponse removeBackground(String userPublicId, String garmentId) {
+        Garment g = findOwned(userPublicId, garmentId);
+        GarmentImage original = g.image(GarmentImage.ImageType.ORIGINAL)
+                .orElseThrow(() -> new DomainException("garment.noPhoto"));
+        if (!backgroundRemover.isEnabled()) {
+            throw new ServiceUnavailableException("garment.cutoutUnavailable");
+        }
+        Cutout c = cutout(storage.get(original.getStorageKey()))
+                .orElseThrow(() -> new ServiceUnavailableException("garment.cutoutUnavailable"));
+        applyCutout(g, folder(userPublicId, g.getPublicId()), c);
+        return mapper.toResponse(g);
+    }
+
+    /** Vuelve a la foto original (con su fondo): para cuando el recorte ha salido mal. */
+    @Transactional
+    public GarmentResponse restoreOriginalPhoto(String userPublicId, String garmentId) {
+        Garment g = findOwned(userPublicId, garmentId);
+        GarmentImage original = g.image(GarmentImage.ImageType.ORIGINAL)
+                .orElseThrow(() -> new DomainException("garment.noPhoto"));
+        if (g.image(GarmentImage.ImageType.CUTOUT).isPresent()) {
+            String folder = folder(userPublicId, g.getPublicId());
+            ProcessedImage thumbnail = imageProcessor.thumbnail(storage.get(original.getStorageKey()));
+            storage.put(folder + "/thumbnail.jpg", thumbnail.jpeg(), "image/jpeg");
+            setImage(g, GarmentImage.ImageType.THUMBNAIL, folder + "/thumbnail.jpg", "image/jpeg", thumbnail);
+            g.removeImage(GarmentImage.ImageType.CUTOUT);
+            afterCommit(() -> {
+                storage.delete(folder + "/cutout.png");
+                storage.delete(folder + "/thumbnail-cutout.jpg");
+            });
+        }
+        return mapper.toResponse(g);
+    }
+
+    /** La prenda sin fondo (PNG con transparencia) y su miniatura cuadrada sobre gris claro. */
+    private record Cutout(ProcessedImage png, ProcessedImage thumbnail) {}
+
+    private Optional<Cutout> cutout(byte[] photo) {
+        try {
+            return backgroundRemover.remove(photo)
+                    .map(png -> new Cutout(imageProcessor.cutout(png), imageProcessor.cutoutThumbnail(png)));
+        } catch (ImageProcessor.InvalidImageException e) {
+            log.warn("El servicio de imágenes ha devuelto un recorte no válido: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** Guarda el recorte y hace que la miniatura de la prenda sea la versión sin fondo. */
+    private void applyCutout(Garment g, String folder, Cutout c) {
+        storage.put(folder + "/cutout.png", c.png().jpeg(), "image/png");
+        storage.put(folder + "/thumbnail-cutout.jpg", c.thumbnail().jpeg(), "image/jpeg");
+        setImage(g, GarmentImage.ImageType.CUTOUT, folder + "/cutout.png", "image/png", c.png());
+        setImage(g, GarmentImage.ImageType.THUMBNAIL, folder + "/thumbnail-cutout.jpg", "image/jpeg", c.thumbnail());
+    }
+
+    /**
+     * Cambia el fichero de una imagen de la prenda o la añade. Se modifica la fila existente en vez de borrarla y
+     * crear otra: Hibernate inserta antes de borrar y chocaría con la clave única (prenda, tipo).
+     */
+    private static void setImage(Garment g, GarmentImage.ImageType type, String key, String mime, ProcessedImage img) {
+        Optional<GarmentImage> existing = g.image(type);
+        if (existing.isPresent()) {
+            GarmentImage i = existing.get();
+            i.setStorageKey(key);
+            i.setMimeType(mime);
+            i.setWidthPx(img.width());
+            i.setHeightPx(img.height());
+            i.setSizeBytes(img.jpeg().length);
+        } else {
+            g.addImage(new GarmentImage(type, key, mime, img.width(), img.height(), img.jpeg().length));
+        }
     }
 
     @Transactional

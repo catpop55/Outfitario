@@ -33,8 +33,18 @@ import { GarmentForm } from './garment-form';
       } @else if (garment(); as g) {
         <div class="layout">
           <figure class="photo">
-            @if (g.imageUrl) {
+            @if (g.cutoutUrl) {
+              <img class="cutout" [src]="g.cutoutUrl" [alt]="title(g)" />
+              <figcaption>
+                <button type="button" class="link" (click)="restoreOriginalPhoto()" [disabled]="busy()">Usar la foto original (con fondo)</button>
+              </figcaption>
+            } @else if (g.imageUrl) {
               <img [src]="g.imageUrl" [alt]="title(g)" />
+              <figcaption>
+                <button type="button" class="link" (click)="removeBackground()" [disabled]="busy()">
+                  {{ cuttingOut() ? 'Quitando el fondo…' : '✂ Quitar el fondo' }}
+                </button>
+              </figcaption>
             } @else {
               <span class="swatch" [style.background]="swatch(g)" role="img" [attr.aria-label]="'Colores de ' + title(g)"></span>
             }
@@ -181,6 +191,19 @@ import { GarmentForm } from './garment-form';
         background: var(--c-surface);
       }
       img { aspect-ratio: 4 / 5; }
+      img.cutout { object-fit: contain; padding: 16px; background: #f3f2f5; }   /* el gris de las miniaturas sin fondo */
+      figcaption { margin-top: 6px; text-align: center; }
+      .link {
+        padding: 4px 8px;
+        border: 0;
+        background: none;
+        color: var(--c-text-2);
+        font: inherit;
+        font-size: 13px;
+        text-decoration: underline;
+        cursor: pointer;
+        &:disabled { cursor: default; opacity: 0.6; }
+      }
       .swatch { aspect-ratio: 16 / 9; max-height: 220px; }
     }
     h1 { font-size: 24px; }
@@ -222,6 +245,7 @@ export class GarmentDetailPage implements OnInit {
   readonly problem = signal<string | null>(null);
   readonly editing = signal(false);
   readonly busy = signal(false);
+  readonly cuttingOut = signal(false);
   readonly toast = signal<string | null>(null);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
@@ -278,6 +302,23 @@ export class GarmentDetailPage implements OnInit {
       this.garment.set(await firstValueFrom(this.api.update(g.id, changes)));
       if (changes.status === 'IN_LAUNDRY') this.showToast('A la lavadora: no se propondrá en outfits hasta que esté limpia');
       if (changes.status === 'ACTIVE' && g.status === 'ARCHIVED') this.showToast('De vuelta en tu armario');
+    });
+  }
+
+  async removeBackground(): Promise<void> {
+    const g = this.garment();
+    if (!g) return;
+    this.cuttingOut.set(true);
+    await this.run(async () => this.garment.set(await firstValueFrom(this.api.removeBackground(g.id))));
+    this.cuttingOut.set(false);
+  }
+
+  async restoreOriginalPhoto(): Promise<void> {
+    const g = this.garment();
+    if (!g) return;
+    await this.run(async () => {
+      this.garment.set(await firstValueFrom(this.api.restoreOriginalPhoto(g.id)));
+      this.showToast('Vuelves a tener la foto original');
     });
   }
 
