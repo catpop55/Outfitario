@@ -41,7 +41,7 @@ const WEARABLE: Slot[] = ['TOP', 'MIDLAYER', 'OUTERWEAR', 'BOTTOM', 'ONE_PIECE']
           <div class="busy">
             <span class="spinner" aria-hidden="true"></span>
             <p>Probándote {{ selected().length === 1 ? 'la prenda' : 'las prendas' }}… {{ elapsed() }} s</p>
-            <p class="hint">Tarda hasta un minuto por prenda en este PC.</p>
+            <p class="hint">Tarda unos 35 segundos por prenda en este PC.</p>
           </div>
         }
       </section>

@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Cliente del servicio del probador virtual (tryon-service, Python + FASHN VTON). PROTOTIPO: el servicio corre en
- * la misma máquina y tarda de 5 s (GPU de servidor) a ~1 min (portátil) por prenda.
+ * la misma máquina y tarda de 2-3 s (GPU de servidor) a ~35 s (portátil) por prenda.
  */
 @Component
 public class TryOnClient {
@@ -26,8 +26,12 @@ public class TryOnClient {
     public record ModelInfo(String id, String name, String description) {}
 
     private final RestClient http;
+    /** Pasos del modelo de difusión: el tiempo es proporcional. Con 15-20 la calidad es igual que con 30 (probado). */
+    private final int steps;
 
-    public TryOnClient(@Value("${outfitario.tryon.url:http://127.0.0.1:8090}") String baseUrl) {
+    public TryOnClient(@Value("${outfitario.tryon.url:http://127.0.0.1:8090}") String baseUrl,
+                       @Value("${outfitario.tryon.steps:20}") int steps) {
+        this.steps = steps;
         HttpClient jdk = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(Duration.ofMinutes(5));
@@ -52,6 +56,7 @@ public class TryOnClient {
         form.add("category", category);
         form.add("photo_type", photoType);
         form.add("seed", String.valueOf(seed));
+        form.add("steps", String.valueOf(steps));
         if (person != null) form.add("person", file(person, "person.png"));
         else form.add("model_id", modelId);
         return call(() -> http.post().uri("/tryon").contentType(MediaType.MULTIPART_FORM_DATA).body(form)
