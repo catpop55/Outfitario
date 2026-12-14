@@ -101,5 +101,6 @@ export class AuthStore {
   private clear(): void {
     this.token.set(null);
     this.roles.set([]);
+    sessionStorage.removeItem('outfitario.tryon');   // la prueba del probador en marcha (TryOnJobs) es de esta sesión
   }
 }

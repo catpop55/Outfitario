@@ -13,10 +13,29 @@ export interface TryOnModel {
 export interface TryOnRequest {
   modelId: string;
   garmentIds: string[];
-  /** Las fotos de las prendas están hechas en plano (sobre la cama o el suelo). */
-  flatLay: boolean;
   /** Otra semilla = otra variante del mismo resultado. */
   seed: number;
+}
+
+export type TryOnJobStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED' | 'CANCELLED';
+
+/** Una prueba en marcha o terminada (se genera en segundo plano en el servidor). */
+export interface TryOnJob {
+  id: string;
+  status: TryOnJobStatus;
+  /** Pruebas por delante en la cola (incluida la que se está generando). */
+  queuePosition: number;
+  /** Prenda que se está poniendo (1, 2, 3...) de `garments`. */
+  garment: number;
+  garments: number;
+  /** Paso de la IA en la prenda actual (0 si no se sabe). */
+  step: number;
+  steps: number;
+  elapsedSeconds: number;
+  /** URL firmada y temporal (1 h) de la imagen, cuando está DONE. */
+  resultUrl: string | null;
+  /** Por qué ha fallado (FAILED). */
+  messageKey: string | null;
 }
 
 /** Probador virtual (PROTOTIPO): viste un modelo con las fotos de tus prendas. */
@@ -36,8 +55,16 @@ export class TryOnApi {
     return `${this.url}/models/${encodeURIComponent(id)}/image`;
   }
 
-  /** Imagen PNG del resultado. Puede tardar (de segundos a un minuto por prenda). */
-  tryOn(request: TryOnRequest): Observable<Blob> {
-    return this.http.post(this.url, request, { responseType: 'blob' });
+  /** Pide una prueba: responde al momento con el trabajo; la imagen se genera en segundo plano. */
+  start(request: TryOnRequest): Observable<TryOnJob> {
+    return this.http.post<TryOnJob>(this.url, request);
+  }
+
+  job(id: string): Observable<TryOnJob> {
+    return this.http.get<TryOnJob>(`${this.url}/jobs/${encodeURIComponent(id)}`);
+  }
+
+  cancel(id: string): Observable<TryOnJob> {
+    return this.http.delete<TryOnJob>(`${this.url}/jobs/${encodeURIComponent(id)}`);
   }
 }

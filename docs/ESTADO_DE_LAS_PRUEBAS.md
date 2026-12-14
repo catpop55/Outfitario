@@ -4,8 +4,8 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 14/12/2026 · quitar el fondo a las fotos de las prendas (ISNet); antes, prototipo del probador
-> virtual (FASHN VTON) con modelos generados por IA, y se descarta el avatar 3D.
+> **Última actualización:** 14/12/2026 · el probador genera en segundo plano (cola de trabajos) sin bloquear la app;
+> antes, quitar el fondo a las prendas (ISNet) y el prototipo del probador (FASHN VTON).
 
 ## Cómo usar este documento
 
@@ -38,8 +38,8 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 86 en 17 clases | ✅ Todos en verde (14/12/2026) |
-| Frontend | 14 en 5 ficheros | ✅ Todos en verde (14/12/2026), pero solo cubren utilidades: **ninguna pantalla tiene test** |
+| Backend | 93 en 18 clases | ✅ Todos en verde (14/12/2026) |
+| Frontend | 18 en 6 ficheros | ✅ Todos en verde (14/12/2026), pero solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
 | Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
@@ -68,7 +68,8 @@
 | `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas. |
-| `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen; ignora el calzado y pasa la opción «prenda en plano»; sin nada que se pueda probar da `tryon.nothingToWear`; si el resultado ya está en caché no llama al servicio. |
+| `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen y avisando antes de cada prenda; ignora el calzado; pide al servicio que detecte el tipo de foto (`auto`); sin nada que se pueda probar da `tryon.nothingToWear`; sabe si el resultado ya está guardado (otra semilla, otro resultado); si se cancela a medias no sigue ni guarda nada. |
+| `tryon/TryOnJobsTest` | Cola del probador: responde al momento y genera en segundo plano (QUEUED → RUNNING con la prenda en curso → DONE); si ya estaba generada no se encola; una prueba nueva cancela la anterior del mismo usuario pero no las de otros, y la posición en la cola es correcta; otro usuario recibe 404 al consultarla o cancelarla; si el servicio cae, FAILED con `tryon.unavailable`; los errores de la petición salen al momento. |
 | `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
 
 ### Frontend (`frontend/src/app/`)
@@ -79,6 +80,7 @@
 | `core/api/garment.api.spec.ts` | `swatchOf`: muestra de color con 0, 1 o varios colores. |
 | `core/http/auth.interceptor.spec.ts` | Sin sesión no añade cabecera; con sesión añade el Bearer. |
 | `core/http/problem.spec.ts` | `messageKeyOf`: clave de la API, sin conexión, errores propios del navegador y genérico (nunca mensajes técnicos). |
+| `core/tryon/tryon-jobs.spec.ts` | Prueba del probador en segundo plano: consulta el estado cada 1,5 s hasta que está lista y calcula el progreso (prendas + pasos); se retoma al recargar la página; si el servidor ya no la conoce (404), la olvida; cancelar avisa al servidor y deja de consultar. |
 | `core/api/me.api.spec.ts` | `blobErrorToJson`: un error que llega como Blob (exportación) se convierte para leer su `messageKey`; si no es JSON o no es Blob, se deja igual. |
 
 ### Comprobado a mano en el navegador (sin test automático)
@@ -89,6 +91,15 @@
   camisa del usuario, 53 s, y el resultado queda en caché en `users/{id}/tryon/`.
 - 14/12/2026: quitar el fondo con el servicio real (ISNet por CPU, ~1 s; ~2,3 s contando el backend) a los vaqueros
   sobre la cama y a la camisa: recortes limpios. Probador de extremo a extremo con las dos prendas recortadas: correcto.
+- 14/12/2026: probador en segundo plano de extremo a extremo (Amara con 3 prendas): `POST` responde 202 en 0,4 s, el
+  estado enseña la prenda y el paso reales (1/3 … 3/3, pasos 0-20) y el armario sigue respondiendo en <0,5 s mientras genera.
+- 14/12/2026 (fallo encontrado por el usuario y corregido): un polo de manga corta fotografiado en plano salía como chaqueta
+  de manga larga con cremallera entera. Causa: la casilla «fotos en plano» estaba desmarcada y en ese modo FASHN busca la
+  prenda sobre un cuerpo; al no haberlo, se la inventa. Ahora el servicio lo detecta solo con DWPose (persona: cara ≥ 0,94
+  y 17-18 puntos; prenda sola: cara ≤ 0,33 y ≤ 9 puntos) y se quita la casilla. Repetido en la app: polo correcto.
+  Comparado también camisa y vaqueros en los dos modos: sin persona, «en plano» nunca es peor que el modo normal.
+- 14/12/2026: fuerza de guía (guidance) 1,5 / 2 / 2,5 / 3 con polo, camisa, vaqueros y camiseta con logo: la forma de
+  la prenda no cambia y con valores altos los colores se oscurecen (el polo azul marino sale negro). Se queda en 1,5.
 - 14/12/2026 (probado por el usuario): pantalla «Probador» con la camisa y unos vaqueros subidos por el usuario: «funciona bastante bien».
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
@@ -236,11 +247,20 @@ posible, en una comprobación manual documentada aquí con la fecha.
       recalculan (el usuario puede haberlos corregido).
 - [ ] Al volver a la foto original se borran `cutout.png` y `thumbnail-cutout.jpg` (después del commit; no se prueba,
       como el resto de `afterCommit`). El `thumbnail.jpg` original se queda siempre en el almacenamiento.
-- [ ] Rendimiento: el recorte se hace dentro de la petición de subida (+1-2 s). Con el servicio apagado, la subida
+- [ ] Rendimiento: el recorte se hace dentro de la petición de subida (+1-3 s; ahora por GPU). Con el servicio apagado, la subida
       espera como mucho 2 s de conexión.
 - [ ] Pantalla: botones «✂ Quitar el fondo» y «Usar la foto original» de la ficha de prenda, sin test.
 
 ### Probador virtual (prototipo, `tryon/` + `tryon-service/`)
+- [ ] Detección automática del tipo de foto (`detect_photo_type` en `server.py`): probada con 6 fotos de prendas y 4 de
+      personas. Falta probar con fotos de la prenda puesta pero sin cara (selfie en el espejo, foto del cuerpo
+      recortada), que hoy se tratarían como prenda sola.
+- [ ] Cola en memoria (`TryOnJobs`): si se reinicia el backend se pierden las pruebas en marcha (la web las olvida al
+      recibir 404). Para producción: cola persistente y un trabajador aparte con la GPU.
+- [ ] Cancelar una prueba que ya se está generando termina la prenda en curso (no se puede cortar a medias).
+- [ ] El aviso global (`TryOnIndicator`) y la pantalla del probador no tienen test de componente.
+- [ ] onnxruntime-gpu tiene que ser para CUDA 12 (1.23.2): con la 1.32 (CUDA 13) DWPose iba por CPU y cada prenda
+      tardaba ~15 s más. Comprobado el 14/12/2026: DWPose 2,8 s → 0,03 s por imagen; prenda de nuevo en ~35 s.
 - [ ] `TryOnController`: test de API (sin sesión 401, modelo inválido 400, más de 3 prendas 400, prenda de otro usuario
       no se usa, servicio caído → 503 `tryon.unavailable`). La imagen de los modelos es pública: comprobar que solo
       acepta ids `[a-z0-9_-]`.

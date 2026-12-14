@@ -19,14 +19,18 @@ Los modelos de `models/` son **personas ficticias** generadas por IA con `gen_mo
 ## Arranque
 
 Necesita una GPU NVIDIA (unos 3 GB de VRAM; en un portátil con RTX 4060 tarda ~35 s por prenda con 20 pasos).
-Quitar el fondo va por CPU (~1 s por foto); su modelo (~170 MB) se descarga solo la primera vez.
+Quitar el fondo tarda 1-3 s por foto; su modelo (~170 MB) se descarga solo la primera vez.
+
+**Importante:** instala `onnxruntime-gpu` en una versión para CUDA 12 (la 1.23.2), la misma CUDA que trae PyTorch
+cu128. Con la 1.24 o posterior (CUDA 13) la detección de postura y el recorte van por CPU y cada prenda tarda
+~15 s más.
 
 ```bash
 git clone https://github.com/fashn-AI/fashn-vton-1.5.git fashn-vton
 cd fashn-vton
 python -m venv .venv
 .venv/Scripts/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-.venv/Scripts/python -m pip install -e . fastapi uvicorn python-multipart rembg
+.venv/Scripts/python -m pip install -e . fastapi uvicorn python-multipart rembg "onnxruntime-gpu==1.23.2"
 .venv/Scripts/python scripts/download_weights.py --weights-dir ./weights
 
 # desde la carpeta tryon-service de Outfitario:
@@ -40,8 +44,10 @@ El backend lo busca en `TRYON_URL` (por defecto `http://127.0.0.1:8090`).
 
 - `GET /models`: modelos disponibles (`models/models.json`).
 - `GET /models/{id}/image`: foto del modelo.
+- `GET /progress`: paso de difusión de la generación en curso (`busy`, `step`, `total`), para la barra de progreso.
 - `POST /tryon` (multipart): `garment`, `category` (`tops` | `bottoms` | `one-pieces`), `photo_type`
-  (`model` | `flat-lay`), `seed` y la persona: `model_id` o `person` (imagen, para encadenar prendas).
+  (`auto`, por defecto: mira si la prenda la lleva puesta una persona | `model` | `flat-lay`), `steps` (20),
+  `guidance` (1.5; más alto no copia mejor la prenda y oscurece los colores), `seed` y la persona: `model_id` o `person` (imagen, para encadenar prendas).
   Devuelve un PNG.
 - `POST /cutout` (multipart): `image`. Devuelve la prenda sin fondo (PNG transparente, recortado a la prenda);
   422 si no distingue ninguna prenda. El backend lo usa al subir cada foto (`CUTOUT_ENABLED`, por defecto `true`).

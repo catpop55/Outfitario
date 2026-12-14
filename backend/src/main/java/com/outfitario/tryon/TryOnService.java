@@ -22,6 +22,8 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 
 /**
  * Probador virtual (PROTOTIPO): viste un modelo ficticio con las fotos de las prendas del usuario, una pasada por
@@ -55,28 +57,58 @@ public class TryOnService {
         this.readOnly.setReadOnly(true);
     }
 
-    private record Piece(String id, Slot slot, byte[] photo) {}
+    record Piece(String id, Slot slot, byte[] photo) {}
 
-    public byte[] tryOn(String userPublicId, TryOnRequest req) {
+    /** Lo que hay que generar: las prendas ya leídas, en orden de vestir, y dónde se guardará el resultado. */
+    public record Plan(String modelId, List<Piece> pieces, String photoType, int seed, String resultKey) {
+        public int garments() {
+            return pieces.size();
+        }
+    }
+
+    /**
+     * Comprueba la petición y lee las fotos de las prendas (rápido). Los errores (prenda de otro usuario, nada que
+     * probar) salen aquí, antes de encolar nada.
+     */
+    public Plan prepare(String userPublicId, TryOnRequest req) {
         // Las fotos se leen dentro de una transacción corta: la generación tarda y no debe tener la BD ocupada
         List<Piece> pieces = readOnly.execute(s -> load(userPublicId, req.garmentIds()));
         if (pieces.isEmpty()) throw new DomainException("tryon.nothingToWear");
-
-        String photoType = req.flatLay() ? "flat-lay" : "model";
+        // El servicio mira en cada foto si la prenda la lleva puesta una persona o está sola (en plano, colgada...)
+        String photoType = "auto";
         String key = "users/" + userPublicId + "/tryon/" + hash(req.modelId(), pieces, photoType, req.seed()) + ".png";
+        return new Plan(req.modelId(), pieces, photoType, req.seed(), key);
+    }
+
+    /** Si ya se generó exactamente lo mismo, el resultado está guardado y no hay que esperar. */
+    public boolean isCached(Plan plan) {
         try {
-            return storage.get(key);
+            storage.get(plan.resultKey());
+            return true;
         } catch (UncheckedIOException notCached) {
-            // se genera
+            return false;
         }
+    }
+
+    /**
+     * Genera la imagen (lento: una pasada por prenda) y la guarda en {@code plan.resultKey()}. Antes de cada prenda
+     * avisa por {@code onGarment} (1, 2, 3...) y deja de seguir si {@code cancelled} pasa a ser cierto.
+     *
+     * @return false si se ha cancelado a medias
+     */
+    public boolean generate(Plan plan, IntConsumer onGarment, BooleanSupplier cancelled) {
         byte[] image = null;
-        for (Piece p : pieces) {
+        int n = 0;
+        for (Piece p : plan.pieces()) {
+            if (cancelled.getAsBoolean()) return false;
+            onGarment.accept(++n);
             long t0 = System.currentTimeMillis();
-            image = client.tryOn(req.modelId(), image, p.photo(), CATEGORY.get(p.slot()), photoType, req.seed());
+            image = client.tryOn(plan.modelId(), image, p.photo(), CATEGORY.get(p.slot()), plan.photoType(), plan.seed());
             log.debug("Probador: prenda {} ({}) en {} ms", p.id(), p.slot(), System.currentTimeMillis() - t0);
         }
-        storage.put(key, image, "image/png");
-        return image;
+        if (cancelled.getAsBoolean()) return false;
+        storage.put(plan.resultKey(), image, "image/png");
+        return true;
     }
 
     private List<Piece> load(String userPublicId, List<String> ids) {
