@@ -4,7 +4,10 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 14/12/2026 · el probador genera en segundo plano (cola de trabajos) sin bloquear la app;
+> **Última actualización:** 15/12/2026 · el Probador pasa a ser una pestaña propia de la barra inferior (antes era un
+> acceso desde Inicio) y el Perfil deja de serlo: se abre con «Mi perfil» (botón redondo con la inicial) arriba en Inicio, y el perfil vuelve
+> con «‹ Inicio». Las tarjetas de outfit (Inicio y Outfits) enseñan, para las prendas sin foto, la silueta de su tipo
+> pintada con sus colores en vez de un cuadrado de color; frontend 20/20 en verde. 14/12/2026 · el probador genera en segundo plano (cola de trabajos) sin bloquear la app;
 > antes, quitar el fondo a las prendas (ISNet) y el prototipo del probador (FASHN VTON).
 
 ## Cómo usar este documento
@@ -39,7 +42,7 @@
 | Ámbito | Tests | Estado |
 |---|---|---|
 | Backend | 93 en 18 clases | ✅ Todos en verde (14/12/2026) |
-| Frontend | 18 en 6 ficheros | ✅ Todos en verde (14/12/2026), pero solo cubren utilidades: **ninguna pantalla tiene test** |
+| Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
 | Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
@@ -80,6 +83,7 @@
 | `core/api/garment.api.spec.ts` | `swatchOf`: muestra de color con 0, 1 o varios colores. |
 | `core/http/auth.interceptor.spec.ts` | Sin sesión no añade cabecera; con sesión añade el Bearer. |
 | `core/http/problem.spec.ts` | `messageKeyOf`: clave de la API, sin conexión, errores propios del navegador y genérico (nunca mensajes técnicos). |
+| `shared/garment/garment-thumb.spec.ts` | Miniatura de prenda: elige la silueta por tipo (vaqueros, tacones…) y, si el tipo es nuevo, por el hueco (calzado → zapatilla) o una genérica; sin foto pinta la silueta con el color de la prenda; con foto enseña la foto. |
 | `core/tryon/tryon-jobs.spec.ts` | Prueba del probador en segundo plano: consulta el estado cada 1,5 s hasta que está lista y calcula el progreso (prendas + pasos); se retoma al recargar la página; si el servidor ya no la conoce (404), la olvida; cancelar avisa al servidor y deja de consultar. |
 | `core/api/me.api.spec.ts` | `blobErrorToJson`: un error que llega como Blob (exportación) se convierte para leer su `messageKey`; si no es JSON o no es Blob, se deja igual. |
 
@@ -274,8 +278,9 @@ posible, en una comprobación manual documentada aquí con la fecha.
       La petición se queda bloqueada todo ese tiempo; para
       producción hace falta GPU de servidor y trabajos asíncronos (cola + consulta del estado). DWPose va por CPU
       (onnxruntime no encuentra cuDNN 9).
-- [ ] Las prendas de ejemplo de la cuenta demo no tienen foto y no salen en el probador; no se puede añadir foto a una
-      prenda ya creada.
+- [ ] No se puede añadir foto a una prenda ya creada. (Las 19 prendas de ejemplo sin foto que `V100__demo_data.sql`
+      mete en la cuenta demo se borraron de la BD local el 15/12/2026, a petición del usuario, con sus outfits y usos;
+      en una BD nueva de desarrollo vuelven a crearse.)
 - [ ] Las fotos de modelos (`tryon-service/models/*.png`) pesan ~1 MB cada una: pasarlas a JPG/WebP.
 - [ ] `frontend/public/laboratorio/` tiene fotos reales del usuario (pruebas antiguas): está en `.gitignore`, pero
       **`ng build` las copia a `dist`**, así que hay que borrarla (o moverla) antes de construir para producción.
