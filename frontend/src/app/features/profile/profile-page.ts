@@ -16,7 +16,7 @@ import { Shell } from '../../core/layout/shell';
   host: { class: 'page' },
   template: `
     <div class="topbar">
-      <a class="logo" routerLink="/inicio">Outfit<span>ario</span></a>
+      <a class="back" routerLink="/inicio"><span aria-hidden="true">‹</span> Inicio</a>
       <button type="button" class="btn btn-ghost" (click)="logout()">Cerrar sesión</button>
     </div>
 

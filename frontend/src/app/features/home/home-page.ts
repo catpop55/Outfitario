@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -16,6 +16,10 @@ import { FeedbackEvent, OutfitCard } from '../outfits/outfit-card';
   template: `
     <div class="topbar">
       <a class="logo" routerLink="/inicio">Outfit<span>ario</span></a>
+      <a class="profile-link" routerLink="/perfil">
+        <span class="label">Mi perfil</span>
+        <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+      </a>
     </div>
 
     <main class="page-content">
@@ -67,11 +71,6 @@ import { FeedbackEvent, OutfitCard } from '../outfits/outfit-card';
           <strong>Modo tienda</strong>
           <small>Hazle una foto antes de comprar</small>
         </a>
-        <a class="card shortcut" routerLink="/probador">
-          <span aria-hidden="true">🪞</span>
-          <strong>Probador</strong>
-          <small>Mira cómo quedan tus prendas puestas</small>
-        </a>
       </div>
 
       @if (me(); as m) {
@@ -92,6 +91,14 @@ import { FeedbackEvent, OutfitCard } from '../outfits/outfit-card';
     .hello h1 { font-size: 26px; }
     .hello p { margin: 4px 0 0; color: var(--c-text-2); }
     .hello p::first-letter { text-transform: uppercase; }
+    .profile-link {
+      display: flex; align-items: center; gap: 8px; color: var(--c-primary-dark); font-weight: 600;
+      font-size: 14px; text-decoration: none;
+    }
+    .avatar {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+      background: var(--c-primary); color: #fff; font-weight: 700; font-size: 16px;
+    }
     .start { margin-top: 16px; padding: 16px; h2 { font-size: 18px; } p { margin: 6px 0 12px; color: var(--c-text-2); } }
     .drafts { display: block; margin-top: 16px; text-decoration: none; }
     .more { margin-top: 10px; }
@@ -116,6 +123,8 @@ export class HomePage implements OnInit {
 
   readonly today = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   readonly me = signal<Me | null>(null);
+  /** Inicial del nombre para el botón del perfil (arriba a la derecha). */
+  readonly initial = computed(() => this.me()?.displayName?.trim().charAt(0).toUpperCase() || '👤');
   readonly todayOutfit = signal<GenerateResult | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);

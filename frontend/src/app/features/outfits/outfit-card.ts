@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { swatchOf } from '../../core/api/garment.api';
 import { FeedbackReason, FeedbackType, Outfit } from '../../core/api/outfit.api';
+import { GarmentThumb } from '../../shared/garment/garment-thumb';
 import { ReasonPipe } from '../../shared/i18n/reason.pipe';
 
 export interface FeedbackEvent {
@@ -18,7 +18,7 @@ const WEIGHTS: Record<string, number> = { color: 25, taste: 20, formality: 15, s
 @Component({
   selector: 'app-outfit-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, ReasonPipe],
+  imports: [RouterLink, TranslocoPipe, ReasonPipe, GarmentThumb],
   template: `
     @let o = outfit();
     <article class="card outfit" [class.discarded]="o.status === 'DISCARDED'">
@@ -29,11 +29,7 @@ const WEIGHTS: Record<string, number> = { color: 25, taste: 20, formality: 15, s
           @for (g of o.garments; track g.id) {
             <li>
               <a [routerLink]="['/armario', g.id]" [title]="g.name || ('catalog.category.' + g.categoryCode | transloco)">
-                @if (g.thumbnailUrl) {
-                  <img [src]="g.thumbnailUrl" alt="" loading="lazy" />
-                } @else {
-                  <span class="swatch" [style.background]="swatch(g)"></span>
-                }
+                <app-garment-thumb [garment]="g" />
                 <span class="label">{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
               </a>
             </li>
@@ -106,7 +102,6 @@ const WEIGHTS: Record<string, number> = { color: 25, taste: 20, formality: 15, s
     .pieces {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none;
       a { display: grid; gap: 4px; color: inherit; text-decoration: none; text-align: center; }
-      img, .swatch { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--c-border); border-radius: var(--radius-s); object-fit: cover; }
       .label { overflow: hidden; font-size: 11px; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
     }
     .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
@@ -160,8 +155,6 @@ export class OutfitCard {
   readonly askingReason = signal(false);
   readonly liked = signal(false);
   readonly score = computed(() => Math.round(this.outfit().score));
-
-  swatch = swatchOf;
 
   percent(value: number | undefined): string {
     return `${Math.round((value ?? 0) * 100)}`;
