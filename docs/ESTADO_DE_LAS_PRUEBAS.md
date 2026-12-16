@@ -4,7 +4,11 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 16/12/2026 · «¿Para qué puedes vestirte hoy?» se puede tocar: las ocasiones cubiertas
+> **Última actualización:** 16/12/2026 · Recortes de prendas sin restos del fondo: rembg mezclaba el borde con negro y
+> dejaba un aro oscuro (muy visible en prendas blancas); ahora se pide solo la máscara y el color del borde se calcula con
+> pymatting (`tryon-service/cutout_utils.py`, test `test_cutout_utils.py`: 3 colores de prenda × 4 fondos, desviación del
+> borde ≤ 0,3 niveles frente a 29–149 antes). Las miniaturas y la ficha llevan una sombra suave debajo de la prenda
+> (`ImageProcessorTest`). Se volvieron a recortar las 6 prendas de la cuenta demo. Antes: «¿Para qué puedes vestirte hoy?» se puede tocar: las ocasiones cubiertas
 > llevan a Outfits con esa ocasión elegida (`?ocasion=`), y las no cubiertas enseñan el básico que bastaría para cubrirla
 > (o que hacen falta varias prendas). Comprobado en la app (oficina → botines chelsea; boda → mocasines; `?ocasion=`
 > elige «Reunión familiar»). Antes, el mismo día: «¿Qué me falta?»: «Outfits sugeridos» (en lugar de «Mirar en tienda»)
@@ -50,7 +54,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 95 en 18 clases | ✅ Todos en verde (16/12/2026) |
+| Backend | 96 en 19 clases | ✅ Todos en verde (16/12/2026) |
 | Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -73,6 +77,7 @@
 | `privacy/PrivacyApiTest` | La exportación es un ZIP con `datos.json` y `LEEME.txt`, sin hash de contraseña, y queda en `gdpr_requests`; sin sesión no se exporta; la baja pide la contraseña, deja la cuenta en `PENDING_DELETION`, permite login y se puede cancelar; a los 13 días no se borra y a los 15 sí, y solo queda el hash del email; una cuenta activa nunca se borra; **con la baja pendiente** solo se puede ver el perfil, exportar, cancelar y consultar catálogos (lo demás da 403, y al cancelar vuelve todo); **una cuenta suspendida o borrada** no puede seguir usando un token que aún no ha caducado (401). |
 | `wardrobe/GarmentTest` | Estados de la prenda (unitario): confirmar el borrador, no confirmar dos veces, no confirmar sin tipo, lavadora ida y vuelta, el borrador no cambia de estado, «me la he puesto» suma usos y guarda la fecha más reciente. |
 | `wardrobe/GarmentApiTest` | Ciclo completo con foto (subir, confirmar, editar, borrar); **otro usuario recibe 404** en GET y DELETE; sin sesión no se sube nada; un código de catálogo inventado se rechaza. |
+| `integration/ImageProcessorTest` | Miniatura de una prenda sin fondo: centrada sobre el gris del armario, con sombra suave justo debajo que se difumina, y sin sombra en las esquinas. |
 | `wardrobe/GarmentCutoutTest` | Quitar el fondo (servicio de imágenes simulado con `@MockitoBean`): al subir la foto se guarda el recorte, la miniatura es cuadrada con la prenda entera sobre gris claro y los colores salen de la prenda; volver a la foto original y recortar otra vez; si el servicio no responde, la prenda se guarda igual con su foto y «quitar el fondo» da 503 `garment.cutoutUnavailable`; otro usuario recibe 404. |
 | `integration/ColorExtractorTest` | Ignora el fondo blanco; detecta dos colores con su proporción; detecta una prenda del mismo color que el fondo. |
 | `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
