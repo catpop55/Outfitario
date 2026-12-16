@@ -277,7 +277,9 @@
   "reason": {
     "color": {
       "allNeutrals": "Todo en colores neutros: una base que nunca falla",
+      "tonal": "Tono sobre tono: un look uniforme y elegante",
       "neutralsWithAccent": "Neutros con un toque de {{a}}",
+      "echo": "El {{a}} se repite en varias prendas y une el look",
       "monochrome": "Monocromático: {{a}} y {{b}} son de la misma familia",
       "analogous": "Colores vecinos: {{a}} y {{b}} combinan con suavidad",
       "complementary": "Contraste complementario entre {{a}} y {{b}}",
