@@ -123,6 +123,9 @@
 - 14/12/2026: fuerza de guía (guidance) 1,5 / 2 / 2,5 / 3 con polo, camisa, vaqueros y camiseta con logo: la forma de
   la prenda no cambia y con valores altos los colores se oscurecen (el polo azul marino sale negro). Se queda en 1,5.
 - 14/12/2026 (probado por el usuario): pantalla «Probador» con la camisa y unos vaqueros subidos por el usuario: «funciona bastante bien».
+- 17/12/2026: Inicio rediseñado como «tu día» (captura en móvil a 390 px con la cuenta demo): outfit de hoy en grande
+  sin nota ni desglose, «Me lo pongo» / «Otro», «Dale una vuelta» con la americana sin estrenar y los accesos. Con 6
+  prendas solo sale una combinación casual: «Otro» avisa de que no hay más en vez de repetir la misma sin decir nada.
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---
@@ -256,6 +259,8 @@ posible, en una comprobación manual documentada aquí con la fecha.
       estadísticas, panel de administración, planes y límites, feature flags, plazos de solicitudes RGPD.
 
 ### Frontend (ninguna pantalla tiene test todavía)
+- [ ] Inicio: «Otro» pasa a la siguiente idea y manda SKIP; al acabar la tanda pide otra; «Me lo pongo» manda WEAR;
+      «Dale una vuelta» elige la prenda principal más olvidada (≥ 21 días) o una sin estrenar, fuera del outfit de hoy.
 - [ ] `AuthStore`: login, refresh fallido que limpia la sesión, logout con `queryParams`, lectura de roles del JWT.
 - [ ] `authGuard` y `adminGuard`.
 - [ ] Interceptor: ante un 401 intenta un refresh y repite la petición una sola vez.
