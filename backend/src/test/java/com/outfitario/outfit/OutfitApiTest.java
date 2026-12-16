@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Outfits contra la BD real con el armario de demostración. Cada test se deshace al terminar. */
+/** Outfits contra la BD real con el armario de ejemplo (sql/example-wardrobe.sql). Cada test se deshace al terminar. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Sql(scripts = "/sql/example-wardrobe.sql", config = @SqlConfig(encoding = "UTF-8"))
 @Transactional
 class OutfitApiTest {
 
@@ -39,7 +42,7 @@ class OutfitApiTest {
 
     @BeforeEach
     void tokens() {
-        demo = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow()).value();
+        demo = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("armario@outfitario.test").orElseThrow()).value();
         admin = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("admin@outfitario.test").orElseThrow()).value();
     }
 
@@ -75,7 +78,7 @@ class OutfitApiTest {
         String body = generate("CASUAL_DAY");
         String first = JsonPath.read(body, "$.outfits[0].id");
         String second = JsonPath.read(body, "$.outfits[1].id");
-        Long demoId = users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow().getId();
+        Long demoId = users.findByEmailIgnoreCase("armario@outfitario.test").orElseThrow().getId();
         int before = interactions(demoId);
 
         // Me gusta → el usuario consintió la personalización, así que se aprenden sus rasgos

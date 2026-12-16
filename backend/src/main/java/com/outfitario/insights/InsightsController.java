@@ -1,6 +1,7 @@
 package com.outfitario.insights;
 
 import com.outfitario.insights.InsightsService.GapDto;
+import com.outfitario.insights.InsightsService.GapOutfitDto;
 import com.outfitario.insights.InsightsService.OccasionCoverageDto;
 import com.outfitario.wardrobe.GarmentDtos.GarmentResponse;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,12 @@ public class InsightsController {
     @GetMapping("/gaps")
     public List<GapDto> gaps(@AuthenticationPrincipal Jwt jwt) {
         return insights.gaps(jwt.getSubject());
+    }
+
+    /** Outfits de ejemplo con un básico que no tiene (la pieza que falta va marcada con essentialCode). */
+    @GetMapping("/gaps/{code}/outfits")
+    public List<GapOutfitDto> gapOutfits(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
+        return insights.gapOutfits(jwt.getSubject(), code);
     }
 
     @PostMapping("/gaps/{code}/dismiss")

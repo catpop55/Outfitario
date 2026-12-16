@@ -138,6 +138,8 @@ export class OutfitsPage implements OnInit {
 
   /** ?prenda=<id>: «outfits con esta prenda» (desde la ficha de una prenda). */
   readonly prenda = input<string>();
+  /** ?ocasion=<código>: llega con esa ocasión ya elegida (desde «¿Para qué puedes vestirte hoy?»). */
+  readonly ocasion = input<string>();
 
   readonly weatherOptions: WeatherOption[] = [
     { label: 'Según la temporada', temperatureC: null },
@@ -160,6 +162,8 @@ export class OutfitsPage implements OnInit {
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   async ngOnInit(): Promise<void> {
+    const occasion = this.ocasion();
+    if (occasion) this.occasion.set(occasion);
     const id = this.prenda();
     if (id) {
       try {

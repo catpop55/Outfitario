@@ -49,7 +49,17 @@ public class InsightsService {
                          String patternCode, String styleCode, int priority, int newOutfits,
                          List<String> coversOccasions, double priorityScore) {}
 
-    public record OccasionCoverageDto(String code, boolean covered, Double bestScore) {}
+    /** Un básico, con lo justo para enseñarlo (foto, nombre y color). */
+    public record EssentialRefDto(String code, String categoryCode, Slot slot, String colorCode, String colorHex) {}
+
+    /** missingBasic: si no está cubierta, un básico que bastaría para cubrirla (null si haría falta más de uno). */
+    public record OccasionCoverageDto(String code, boolean covered, Double bestScore, EssentialRefDto missingBasic) {}
+
+    /** Una prenda de un outfit de ejemplo: o es del armario (garment) o es el básico que falta (essentialCode). */
+    public record GapPieceDto(GarmentResponse garment, String essentialCode) {}
+
+    /** Outfit posible si tuviera el básico (no se guarda: es solo para enseñarlo). */
+    public record GapOutfitDto(double score, List<String> reasons, List<GapPieceDto> pieces) {}
 
     private final OutfitSimulator simulator;
     private final EssentialItemRepository essentials;
@@ -114,6 +124,24 @@ public class InsightsService {
         }).toList();
     }
 
+    /** Los mejores outfits (hasta 5) que podría ponerse si tuviera el básico, combinándolo con su armario. */
+    @Transactional(readOnly = true)
+    public List<GapOutfitDto> gapOutfits(String userPublicId, String essentialCode) {
+        User user = user(userPublicId);
+        EssentialItem b = essentials.findByCode(essentialCode).orElseThrow(() -> new NotFoundException("gap.notFound"));
+        Snapshot snapshot = simulator.snapshot(user);
+        Map<Long, Garment> byId = new HashMap<>();
+        snapshot.garments().forEach(g -> byId.put(g.getId(), g));
+        OutfitEngine.Item virtual = virtualItem(b);
+        return simulator.simulate(snapshot, virtual).best().stream()
+                .map(c -> new GapOutfitDto(Math.round(c.score() * 10) / 10.0, c.reasons(), c.items().stream()
+                        .map(i -> i.id() == virtual.id()
+                                ? new GapPieceDto(null, b.getCode())
+                                : new GapPieceDto(garmentMapper.toResponse(byId.get(i.id())), null))
+                        .toList()))
+                .toList();
+    }
+
     /** «No me interesa»: ese básico deja de proponerse. */
     @Transactional
     public void dismiss(String userPublicId, String essentialCode) {
@@ -136,10 +164,43 @@ public class InsightsService {
     /** Para qué ocasiones puede vestirse hoy el usuario y con qué nota. */
     @Transactional(readOnly = true)
     public List<OccasionCoverageDto> occasions(String userPublicId) {
-        Snapshot snapshot = simulator.snapshot(user(userPublicId));
-        return simulator.coverage(snapshot).entrySet().stream()
-                .map(e -> new OccasionCoverageDto(e.getKey(), e.getValue() != null, e.getValue()))
+        User user = user(userPublicId);
+        Snapshot snapshot = simulator.snapshot(user);
+        Map<String, Double> coverage = simulator.coverage(snapshot);
+        Map<String, EssentialItem> unlockedBy = coverage.containsValue(null) ? unlockers(user, snapshot, coverage) : Map.of();
+        return coverage.entrySet().stream()
+                .map(e -> new OccasionCoverageDto(e.getKey(), e.getValue() != null, e.getValue(),
+                        Optional.ofNullable(unlockedBy.get(e.getKey())).map(InsightsService::ref).orElse(null)))
                 .toList();
+    }
+
+    /**
+     * Para cada ocasión sin cubrir, el básico que por sí solo permitiría vestirse para ella: el más imprescindible
+     * (prioridad 1) y, a igualdad, el que más outfits nuevos da. Solo básicos que encajan con su moda y que no tiene.
+     */
+    private Map<String, EssentialItem> unlockers(User user, Snapshot snapshot, Map<String, Double> coverage) {
+        record Option(EssentialItem item, int newOutfits) {}
+        Map<String, Option> best = new HashMap<>();
+        for (EssentialItem b : essentials.findByActiveTrue()) {
+            if (!suits(b, user.getFashionPreference()) || owns(snapshot.garments(), b)) continue;
+            Simulation sim = simulator.simulate(snapshot, virtualItem(b));
+            for (String occasion : sim.occasions()) {
+                if (coverage.get(occasion) != null) continue;
+                Option current = best.get(occasion);
+                boolean better = current == null || b.getPriority() < current.item().getPriority()
+                        || (b.getPriority() == current.item().getPriority() && sim.newOutfits() > current.newOutfits());
+                if (better) best.put(occasion, new Option(b, sim.newOutfits()));
+            }
+        }
+        Map<String, EssentialItem> result = new HashMap<>();
+        best.forEach((occasion, option) -> result.put(occasion, option.item()));
+        return result;
+    }
+
+    private static EssentialRefDto ref(EssentialItem b) {
+        return new EssentialRefDto(b.getCode(), b.getCategory().getCode(), b.getCategory().getSlot(),
+                b.getColor() == null ? null : b.getColor().getCode(),
+                b.getColor() == null ? null : b.getColor().getHex());
     }
 
     /** Prendas olvidadas: sin usar desde hace 90 días (o nunca, si llevan más de 90 días en el armario). */

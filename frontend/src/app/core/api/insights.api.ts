@@ -21,7 +21,16 @@ export interface Gap {
   priorityScore: number;
 }
 
-export interface OccasionCoverage { code: string; covered: boolean; bestScore: number | null; }
+/** Una prenda de un outfit de ejemplo: o es del armario (garment) o es el básico que falta (essentialCode). */
+export interface GapPiece { garment: Garment | null; essentialCode: string | null; }
+/** Outfit posible si tuviera el básico (no se guarda: es solo para enseñarlo). */
+export interface GapOutfit { score: number; reasons: string[]; pieces: GapPiece[]; }
+
+/** Un básico, con lo justo para enseñarlo (foto, nombre y color). */
+export type EssentialRef = Pick<Gap, 'code' | 'categoryCode' | 'slot' | 'colorCode' | 'colorHex'>;
+
+/** missingBasic: si no está cubierta, un básico que bastaría para cubrirla (null si haría falta más de uno). */
+export interface OccasionCoverage { code: string; covered: boolean; bestScore: number | null; missingBasic: EssentialRef | null; }
 
 @Injectable({ providedIn: 'root' })
 export class InsightsApi {
@@ -30,6 +39,11 @@ export class InsightsApi {
 
   gaps(): Observable<Gap[]> {
     return this.http.get<Gap[]>(`${this.url}/gaps`);
+  }
+
+  /** Hasta 5 outfits con el básico combinado con lo que ya tiene. */
+  outfits(code: string): Observable<GapOutfit[]> {
+    return this.http.get<GapOutfit[]>(`${this.url}/gaps/${encodeURIComponent(code)}/outfits`);
   }
 
   dismiss(code: string): Observable<void> {
