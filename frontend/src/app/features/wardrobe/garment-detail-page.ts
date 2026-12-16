@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } fro
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { Garment, GarmentApi, GarmentUpdate, Season, SEASONS, swatchOf } from '../../core/api/garment.api';
+import { Garment, GarmentApi, GarmentUpdate, Season, SEASONS } from '../../core/api/garment.api';
+import { GarmentThumb } from '../../shared/garment/garment-thumb';
 import { messageKeyOf } from '../../core/http/problem';
 import { GarmentForm } from './garment-form';
 
@@ -10,7 +11,7 @@ import { GarmentForm } from './garment-form';
 @Component({
   selector: 'app-garment-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, GarmentForm],
+  imports: [RouterLink, TranslocoPipe, GarmentForm, GarmentThumb],
   host: { class: 'page' },
   template: `
     <div class="topbar">
@@ -46,7 +47,7 @@ import { GarmentForm } from './garment-form';
                 </button>
               </figcaption>
             } @else {
-              <span class="swatch" [style.background]="swatch(g)" role="img" [attr.aria-label]="'Colores de ' + title(g)"></span>
+              <app-garment-thumb class="swatch" [garment]="g" role="img" [attr.aria-label]="'Dibujo de ' + title(g)" />
             }
           </figure>
 
@@ -212,7 +213,7 @@ import { GarmentForm } from './garment-form';
         cursor: pointer;
         &:disabled { cursor: default; opacity: 0.6; }
       }
-      .swatch { aspect-ratio: 16 / 9; max-height: 220px; }
+      .swatch { aspect-ratio: 16 / 9; max-height: 220px; background: #f3f2f5; }   /* sin foto: silueta de la prenda */
     }
     h1 { font-size: 24px; }
     .subtitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 16px; color: var(--c-text-2); }
@@ -268,9 +269,6 @@ export class GarmentDetailPage implements OnInit {
     return g.name ?? this.transloco.translate(`catalog.category.${g.categoryCode}`);
   }
 
-  swatch(g: Garment): string {
-    return swatchOf(g);
-  }
 
   /** Temporadas en el orden del año (el backend las devuelve como conjunto, sin orden). */
   seasonsOf(g: Garment): Season[] {

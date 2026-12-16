@@ -4,7 +4,10 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 16/12/2026 · Recortes de prendas sin restos del fondo: rembg mezclaba el borde con negro y
+> **Última actualización:** 16/12/2026 · Ya no queda ningún cuadrado de color en lugar de una prenda: el Armario (rejilla y
+> «Sin terminar»), la ficha y el Modo tienda enseñan la silueta (`GarmentThumb`) sobre el gris del armario cuando la
+> prenda no tiene foto. Comprobado con 3 prendas sin foto creadas a mano en la BD local (borradas después).
+> Antes: Recortes de prendas sin restos del fondo: rembg mezclaba el borde con negro y
 > dejaba un aro oscuro (muy visible en prendas blancas); ahora se pide solo la máscara y el color del borde se calcula con
 > pymatting (`tryon-service/cutout_utils.py`, test `test_cutout_utils.py`: 3 colores de prenda × 4 fondos, desviación del
 > borde ≤ 0,3 niveles frente a 29–149 antes). Las miniaturas y la ficha llevan una sombra suave debajo de la prenda

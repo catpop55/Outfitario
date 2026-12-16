@@ -5,17 +5,17 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { CatalogApi } from '../../core/api/catalog.api';
-import { swatchOf } from '../../core/api/garment.api';
 import { ShopApi, ShopScan } from '../../core/api/shop.api';
 import { messageKeyOf } from '../../core/http/problem';
 import { compressImage } from '../../shared/camera/compress-image';
+import { GarmentThumb } from '../../shared/garment/garment-thumb';
 import { ReasonPipe } from '../../shared/i18n/reason.pipe';
 
 /** Modo tienda: «¿me lo compro?». Foto de la prenda + tipo + precio → veredicto con motivos. */
 @Component({
   selector: 'app-shop-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ReasonPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ReasonPipe, GarmentThumb],
   host: { class: 'page' },
   template: `
     <div class="topbar">
@@ -53,7 +53,7 @@ import { ReasonPipe } from '../../shared/i18n/reason.pipe';
           <ul class="thumbs">
             @for (g of s.similar; track g.id) {
               <li><a [routerLink]="['/armario', g.id]">
-                @if (g.thumbnailUrl) { <img [src]="g.thumbnailUrl" alt="" /> } @else { <span class="swatch" [style.background]="swatch(g)"></span> }
+                @if (g.thumbnailUrl) { <img [src]="g.thumbnailUrl" alt="" /> } @else { <app-garment-thumb class="swatch" [garment]="g" /> }
                 <span>{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
               </a></li>
             }
@@ -68,7 +68,7 @@ import { ReasonPipe } from '../../shared/i18n/reason.pipe';
                 <ul class="thumbs">
                   @for (g of o.garments; track g.id) {
                     <li>
-                      @if (g.thumbnailUrl) { <img [src]="g.thumbnailUrl" alt="" /> } @else { <span class="swatch" [style.background]="swatch(g)"></span> }
+                      @if (g.thumbnailUrl) { <img [src]="g.thumbnailUrl" alt="" /> } @else { <app-garment-thumb class="swatch" [garment]="g" /> }
                       <span>{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
                     </li>
                   }
@@ -249,7 +249,6 @@ export class ShopPage implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly problem = signal<string | null>(null);
 
-  swatch = swatchOf;
 
   ngOnInit(): void {
     if (this.categoria()) this.form.controls.categoryCode.setValue(this.categoria()!);
