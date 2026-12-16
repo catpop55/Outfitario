@@ -4,7 +4,9 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 15/12/2026 · el Probador pasa a ser una pestaña propia de la barra inferior (antes era un
+> **Última actualización:** 16/12/2026 · «¿Qué me falta?» enseña una foto de producto de cada básico
+> (`frontend/public/basics/<CODE>.jpg`, 31 fotos generadas con SDXL y recortadas con `tools/basics/gen_basics.py`; si una
+> falta, sale la silueta). Comprobado en la app con la cuenta demo (botines, zapatillas, mocasines). 15/12/2026 · el Probador pasa a ser una pestaña propia de la barra inferior (antes era un
 > acceso desde Inicio) y el Perfil deja de serlo: se abre con «Mi perfil» (botón redondo con la inicial) arriba en Inicio, y el perfil vuelve
 > con «‹ Inicio». Las tarjetas de outfit (Inicio y Outfits) enseñan, para las prendas sin foto, la silueta de su tipo
 > pintada con sus colores en vez de un cuadrado de color; frontend 20/20 en verde. 14/12/2026 · el probador genera en segundo plano (cola de trabajos) sin bloquear la app;
@@ -281,6 +283,9 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] No se puede añadir foto a una prenda ya creada. (Las 19 prendas de ejemplo sin foto que `V100__demo_data.sql`
       mete en la cuenta demo se borraron de la BD local el 15/12/2026, a petición del usuario, con sus outfits y usos;
       en una BD nueva de desarrollo vuelven a crearse.)
+- [ ] Las fotos de los básicos están atadas a la lista de `essential_items` (V2__seed_catalogs.sql): si se añade un
+      básico nuevo hay que generar su foto (`gen_basics.py --only CODE`); mientras tanto sale su silueta. No hay test que
+      compruebe que cada básico tiene foto, ni test de componente de la pantalla.
 - [ ] Las fotos de modelos (`tryon-service/models/*.png`) pesan ~1 MB cada una: pasarlas a JPG/WebP.
 - [ ] `frontend/public/laboratorio/` tiene fotos reales del usuario (pruebas antiguas): está en `.gitignore`, pero
       **`ng build` las copia a `dist`**, así que hay que borrarla (o moverla) antes de construir para producción.

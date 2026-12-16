@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { Garment, swatchOf } from '../../core/api/garment.api';
+import { Garment } from '../../core/api/garment.api';
 import { Gap, InsightsApi, OccasionCoverage } from '../../core/api/insights.api';
 import { messageKeyOf } from '../../core/http/problem';
+import { GarmentThumb } from '../../shared/garment/garment-thumb';
 
 /** «¿Qué me falta?»: básicos que más outfits nuevos darían, ocasiones cubiertas y prendas olvidadas. */
 @Component({
   selector: 'app-gaps-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, GarmentThumb],
   host: { class: 'page' },
   template: `
     <div class="topbar">
@@ -33,7 +34,11 @@ import { messageKeyOf } from '../../core/http/problem';
         <ul class="gaps">
           @for (g of list; track g.code) {
             <li class="card gap">
-              <span class="swatch" [style.background]="g.colorHex ?? 'var(--c-border)'" aria-hidden="true"></span>
+              @if (photoFailed().has(g.code)) {
+                <app-garment-thumb class="photo" [garment]="thumbOf(g)" aria-hidden="true" />
+              } @else {
+                <img class="photo" [src]="'basics/' + g.code + '.jpg'" alt="" loading="lazy" (error)="onPhotoError(g.code)" />
+              }
               <div class="info">
                 <h2>{{ 'catalog.category.' + g.categoryCode | transloco }}</h2>
                 <p class="details">
@@ -88,8 +93,7 @@ import { messageKeyOf } from '../../core/http/problem';
             @for (g of list; track g.id) {
               <li>
                 <a routerLink="/outfits" [queryParams]="{ prenda: g.id }" [title]="'Outfits con ' + (g.name || '')">
-                  @if (g.thumbnailUrl) { <img [src]="g.thumbnailUrl" alt="" /> }
-                  @else { <span class="swatch" [style.background]="swatch(g)"></span> }
+                  <app-garment-thumb [garment]="g" />
                   <span>{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
                 </a>
               </li>
@@ -105,7 +109,10 @@ import { messageKeyOf } from '../../core/http/problem';
     .gaps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
     @media (min-width: 760px) { .gaps { grid-template-columns: 1fr 1fr; } }
     .gap { display: flex; gap: 14px; padding: 14px; }
-    .gap > .swatch { flex: none; width: 64px; height: 64px; border: 1px solid var(--c-border); border-radius: var(--radius-m); }
+    .gap > .photo {
+      flex: none; width: 88px; height: 88px; border: 1px solid var(--c-border); border-radius: var(--radius-m);
+      background: #f3f2f5; object-fit: contain;
+    }
     .info { flex: 1; min-width: 0; }
     .info h2 { font-size: 17px; }
     .details, .covers { margin: 2px 0 0; font-size: 14px; color: var(--c-text-2); }
@@ -123,7 +130,6 @@ import { messageKeyOf } from '../../core/http/problem';
     .forgotten {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none;
       a { display: grid; gap: 4px; color: inherit; font-size: 12px; text-align: center; text-decoration: none; }
-      img, .swatch { width: 100%; aspect-ratio: 1; border: 1px solid var(--c-border); border-radius: var(--radius-s); object-fit: cover; }
     }
     .empty { padding: 20px; text-align: center; p { margin: 0; } }
     .loading { padding: 32px 0; text-align: center; color: var(--c-text-2); }
@@ -137,7 +143,20 @@ export class GapsPage implements OnInit {
   readonly forgotten = signal<Garment[] | null>(null);
   readonly problem = signal<string | null>(null);
 
-  swatch = swatchOf;
+  /** Básicos cuya foto (public/basics/<code>.jpg, generada con tools/basics/gen_basics.py) no se ha podido cargar. */
+  readonly photoFailed = signal<ReadonlySet<string>>(new Set());
+
+  onPhotoError(code: string): void {
+    this.photoFailed.update(s => new Set(s).add(code));
+  }
+
+  /** Sin foto del básico, su silueta pintada con su color. */
+  thumbOf(g: Gap) {
+    const colors = g.colorHex
+      ? [{ code: g.colorCode ?? '', hex: g.colorHex, detectedHex: null, percentage: 100, primary: true }]
+      : [];
+    return { categoryCode: g.categoryCode, slot: g.slot, colors, thumbnailUrl: null };
+  }
 
   async ngOnInit(): Promise<void> {
     try {
