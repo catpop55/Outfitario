@@ -43,6 +43,7 @@ if args.cutout_models:
 import fashn_vton.pipeline as fashn_pipeline  # noqa: E402  (tarda: se importa tras validar los argumentos)
 from fashn_vton import TryOnPipeline  # noqa: E402
 from rembg import new_session, remove  # noqa: E402
+from cutout_utils import clean_cutout  # noqa: E402
 
 pipe = TryOnPipeline(weights_dir=args.weights)
 gpu = threading.Lock()  # una sola generación a la vez: la GPU no da para más
@@ -177,16 +178,17 @@ def cutout(image: UploadFile = File(...)):
         raise HTTPException(400, 'Imagen no válida')
     with cutout_lock:
         t0 = time.time()
-        result = remove(img, session=cutout_session)
-        took = time.time() - t0
-    alpha = result.getchannel('A').point(lambda a: 255 if a > 16 else 0)
-    box = alpha.getbbox()
+        # Solo la máscara: el color del borde se calcula aparte (clean_cutout) para que no queden restos del fondo
+        mask = remove(img, session=cutout_session, only_mask=True)
+    box = mask.point(lambda a: 255 if a > 16 else 0).getbbox()
     if box is None or (box[2] - box[0]) * (box[3] - box[1]) < 0.02 * img.width * img.height:
         raise HTTPException(422, 'No se distingue ninguna prenda')
     m = int(max(box[2] - box[0], box[3] - box[1]) * CUTOUT_MARGIN)
     box = (max(0, box[0] - m), max(0, box[1] - m), min(img.width, box[2] + m), min(img.height, box[3] + m))
+    result = clean_cutout(img, mask, box)
+    took = time.time() - t0
     out = io.BytesIO()
-    result.crop(box).save(out, format='PNG', optimize=True)
+    result.save(out, format='PNG', optimize=True)
     return Response(out.getvalue(), media_type='image/png', headers={'X-Generation-Seconds': f'{took:.1f}'})
 
 

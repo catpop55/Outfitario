@@ -12,6 +12,7 @@ Servicio local que viste la foto de una persona con la foto de una prenda. Lo us
 | DWPose / YOLOX (detección de la postura, los descarga FASHN) | Apache-2.0 | Sí |
 | FASHN Human Parser (los descarga FASHN) | **pendiente de revisar** | ? |
 | [rembg](https://github.com/danielgatis/rembg) + modelo `isnet-general-use` (quitar el fondo a las prendas) | MIT + Apache-2.0 | Sí |
+| [pymatting](https://github.com/pymatting/pymatting) (limpiar el color del borde del recorte; viene con rembg) | MIT | Sí |
 | [SDXL base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) (genera los modelos) | CreativeML Open RAIL++-M | Sí, con sus restricciones de uso |
 
 Los modelos de `models/` son **personas ficticias** generadas por IA con `gen_models.py`: no son fotos de nadie.
@@ -51,6 +52,9 @@ El backend lo busca en `TRYON_URL` (por defecto `http://127.0.0.1:8090`).
   Devuelve un PNG.
 - `POST /cutout` (multipart): `image`. Devuelve la prenda sin fondo (PNG transparente, recortado a la prenda);
   422 si no distingue ninguna prenda. El backend lo usa al subir cada foto (`CUTOUT_ENABLED`, por defecto `true`).
+  El color del borde se limpia con pymatting (`cutout_utils.py`) para que no queden restos del fondo de la foto;
+  se comprueba con `python test_cutout_utils.py` (prendas claras, oscuras y de color sobre fondos blanco, gris, negro
+  y de color).
 
 ## Generar más modelos
 

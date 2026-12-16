@@ -34,7 +34,7 @@ import { GarmentForm } from './garment-form';
         <div class="layout">
           <figure class="photo">
             @if (g.cutoutUrl) {
-              <img class="cutout" [src]="g.cutoutUrl" [alt]="title(g)" />
+              <span class="cutout-frame"><img class="cutout" [src]="g.cutoutUrl" [alt]="title(g)" /></span>
               <figcaption>
                 <button type="button" class="link" (click)="restoreOriginalPhoto()" [disabled]="busy()">Usar la foto original (con fondo)</button>
               </figcaption>
@@ -191,7 +191,15 @@ import { GarmentForm } from './garment-form';
         background: var(--c-surface);
       }
       img { aspect-ratio: 4 / 5; }
-      img.cutout { object-fit: contain; padding: 16px; background: #f3f2f5; }   /* el gris de las miniaturas sin fondo */
+      /* El gris de las miniaturas sin fondo; la prenda lleva la misma sombra suave que la miniatura (ImageProcessor) */
+      .cutout-frame {
+        display: block; aspect-ratio: 4 / 5; max-height: 60vh; padding: 16px;
+        border: 1px solid var(--c-border); border-radius: var(--radius-l); background: #f3f2f5;
+      }
+      img.cutout {
+        width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0;
+        background: none; object-fit: contain; filter: drop-shadow(0 6px 7px rgb(0 0 0 / 20%));
+      }
       figcaption { margin-top: 6px; text-align: center; }
       .link {
         padding: 4px 8px;
