@@ -142,7 +142,9 @@ class OutfitEngineTest {
     @Test
     void trasDiezNoMeGustaPorElColorEseColorBajaEnElRanking() {
         OutfitEngine.Scorer before = new OutfitEngine.Scorer(request(null));
-        List<Item> withBurgundy = List.of(BURGUNDY_SHIRT, JEANS, SNEAKERS);
+        // Misma prenda y mismo estampado: solo cambia el color, para aislar su efecto
+        Item burgundyTee = item(12, Slot.TOP, "TSHIRT", 2, 1, "BURGUNDY", "#7B1E30", false, 0, "SOLID", "CASUAL");
+        List<Item> withBurgundy = List.of(burgundyTee, JEANS, SNEAKERS);
         List<Item> withNavy = List.of(NAVY_TEE, JEANS, SNEAKERS);
         assertThat(before.total(withBurgundy)).isGreaterThan(before.total(withNavy));   // de partida, el acento suma
 

@@ -11,8 +11,10 @@ export interface FeedbackEvent {
   reason?: FeedbackReason;
 }
 
-const CRITERIA = ['color', 'taste', 'formality', 'style', 'pattern', 'weather', 'rotation'];
-const WEIGHTS: Record<string, number> = { color: 25, taste: 20, formality: 15, style: 15, pattern: 10, weather: 10, rotation: 5 };
+const CRITERIA = ['color', 'taste', 'formality', 'style', 'pairing', 'pattern', 'weather', 'rotation'];
+const WEIGHTS: Record<string, number> = {
+  color: 22, taste: 18, formality: 14, style: 12, pairing: 12, pattern: 8, weather: 10, rotation: 4,
+};
 
 /** Tarjeta de un outfit: sus prendas, la puntuación del motor, los motivos y las acciones de valoración. */
 @Component({

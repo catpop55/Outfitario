@@ -3033,30 +3033,32 @@ Antes de puntuar, se descartan las combinaciones que un estilista nunca propondr
 - Como máximo un estampado llamativo, y la suma de intensidades de los estampados no supera 3.
 - Diferencia de formalidad entre prendas ≤ 2, y todas dentro del rango de la ocasión.
 - Como máximo 3 colores con tono (no neutros).
+- Ninguna pareja de prendas que no tenga sentido junta, según su tipo (`FashionRules`): corbata sin camisa, prendas de pleno verano (sandalias, pantalón corto) con prendas de invierno (plumas, parka, abrigo de lana, gorro, bufanda, botas altas), ropa de deporte con prendas de vestir o de noche, traje con chándal o ropa técnica, gorra con blazer o abrigo, cinturón con chándal o mallas, etc. Al ir por categoría, la regla se mantiene aunque el usuario cambie la formalidad de la prenda.
 - Adecuación térmica: nada de prendas de abrigo 4-5 por encima de 26 °C.
 - Ni combinaciones rechazadas en los últimos 30 días, ni prendas usadas en los últimos 2 días (salvo que estén fijadas).
 
 
-## 7.5 Puntuación: siete criterios
+## 7.5 Puntuación: ocho criterios
 
 Cada criterio da un valor entre 0 y 1. La puntuación final es la media ponderada × 100:
 
 *Fórmula de la puntuación*
 ```text
-Puntuación = 100 × (0,25·S_color + 0,20·S_gustos + 0,15·S_formalidad + 0,15·S_estilo + 0,10·S_estampado + 0,10·S_clima + 0,05·S_rotación)
+Puntuación = 100 × (0,22·S_color + 0,18·S_gustos + 0,14·S_formalidad + 0,12·S_estilo + 0,12·S_combinación + 0,08·S_estampado + 0,10·S_clima + 0,04·S_rotación)
 ```
 
 Los pesos están en la configuración. La columna `algorithm_version` de `outfits` guarda con qué versión se calculó cada outfit, para poder comparar versiones del algoritmo con datos reales.
 
 | Criterio | Peso | Cómo se calcula |
 |---|---|---|
-| Color | 25 % | Ver 7.6. Neutros + un color de acento = 1,0; solo neutros = 0,9; entre colores con tono, según su relación en la rueda. |
-| Gustos personales | 20 % | Ver 7.8. 0,5 + 0,5·tanh(r / 1,5), donde r es la media ponderada de los pesos aprendidos de los rasgos del outfit. Sin datos vale 0,5 (neutral). |
-| Formalidad | 15 % | 1 − 0,5·\|f̄ − f_objetivo\| / 4 − 0,5·(f_máx − f_mín) / 4, donde f̄ es la media de las prendas principales y f_objetivo el centro del rango de la ocasión. |
-| Estilo | 15 % | Proporción de prendas principales que comparten el estilo dominante (1) o uno compatible (0,7). Familias compatibles: casual-streetwear-athleisure; smart casual-clásico-business-preppy-minimalista; formal-business; bohemio-romántico-vintage; rock-streetwear. |
-| Estampado | 10 % | Todo liso 0,85; un estampado 1,0; dos, uno de ellos sutil, 0,75; dos medios 0,4. |
+| Color | 22 % | Ver 7.6. Neutros + un color de acento = 1,0; solo neutros = 0,9; entre colores con tono, según su relación en la rueda, la superficie de las prendas y su intensidad; con ajustes por claridad y por colores casi iguales. |
+| Gustos personales | 18 % | Ver 7.8. 0,5 + 0,5·tanh(r / 1,5), donde r es la media ponderada de los pesos aprendidos de los rasgos del outfit. Sin datos vale 0,5 (neutral). |
+| Formalidad | 14 % | 1 − 0,5·\|f̄ − f_objetivo\| / 4 − 0,5·(f_máx − f_mín) / 4, donde f̄ es la media de las prendas principales y f_objetivo el centro del rango de la ocasión. |
+| Estilo | 12 % | Proporción de prendas principales que comparten el estilo dominante (1) o uno compatible (0,7). Familias compatibles: casual-streetwear-athleisure; smart casual-clásico-business-preppy-minimalista; formal-business; bohemio-romántico-vintage; rock-streetwear. |
+| Combinación | 12 % | Conocimiento de estilismo por tipo de prenda (`FashionRules`). Parte de 0,6; +0,15 por cada pareja clásica (camisa + chinos, camiseta + vaqueros, vaqueros + botines, vestido de cóctel + tacones...; como mucho 3) y −0,3 por cada pareja desaconsejada (chaqueta de traje suelta con chinos, botas altas con pantalón de vestir, zapatillas de running con vaqueros, todo vaquero del mismo lavado...). Traje completo (chaqueta y pantalón de traje del mismo color) = 1,0. |
+| Estampado | 8 % | Todo liso 0,85; un estampado 1,0; dos, uno de ellos sutil, 0,75; dos medios 0,4. |
 | Clima | 10 % | Abrigo objetivo por temperatura (≥ 26 °C → 1; 20-26 → 2; 14-20 → 3; 8-14 → 4; < 8 → 5) frente al abrigo del outfit (prenda más abrigada + 0,5 por cada capa extra): 1 − \|diferencia\| / 4. Sin previsión, se usa la temporada. |
-| Rotación | 5 % | Media de min(1, días desde el último uso / 14); las prendas nunca usadas valen 1. Favorece dar uso a todo el armario. |
+| Rotación | 4 % | Media de min(1, días desde el último uso / 14); las prendas nunca usadas valen 1. Favorece dar uso a todo el armario. |
 
 
 ## 7.6 Armonía de color
@@ -3071,9 +3073,18 @@ La teoría del color clásica se traduce a reglas medibles con el **tono** (hue)
 |---|---|---|---|
 | Monocromática | < 15° | 0,95 | Marino + azul + celeste |
 | Análoga | 15°-40° | 0,90 | Verde + turquesa + azul |
-| Complementaria | ≥ 150° | 0,80 | Azul + naranja (mejor uno de acento) |
-| Triádica | 105°-135° | 0,65 | Rojo + amarillo + azul |
+| Complementaria | ≥ 130° | 0,80 | Azul + naranja, celeste + rosa |
+| Triádica | 100°-130° | 0,65 | Rojo + amarillo + azul |
 | Choque | resto | 0,30 | Fucsia + naranja + verde |
+
+Sobre esa base se aplican cuatro ajustes:
+
+- **Proporción.** Cada par pesa según la superficie de las dos prendas (vestido 0,55; abrigo 0,40; arriba y abajo 0,30; capa intermedia 0,25; calzado 0,10; bolso 0,08; cabeza 0,06; complementos 0,04): un choque entre zapatos y bolso se nota menos que entre jersey y pantalón. El motivo que se enseña es el del par más visible.
+- **Intensidad.** Con el croma HSL (0-1) de los dos colores: si los dos son apagados o pastel, la nota se acerca a 1; si los dos son muy vivos y no son de la misma familia, baja hasta 0,10.
+- **Claridad.** Con la L* de CIELAB de las prendas principales: contraste claro (≥ 25) o tono sobre tono (≤ 4) no penalizan; la zona intermedia resta hasta 0,06.
+- **Casi iguales.** Dos prendas principales de colores distintos con CIEDE2000 entre 2 y 13 (blanco y blanco roto, negro y gris marengo) restan hasta 0,10: parece un error de combinación.
+
+Un mismo color en varias prendas cuenta una sola vez; si es el único color con tono, el motivo es «el color se repite y une el look».
 
 Para detectar **prendas parecidas** (modo tienda y prendas que ya cubren un básico) se usa la distancia **CIEDE2000** en el espacio CIELAB, que mide la diferencia de color tal como la percibe el ojo humano: por debajo de 10 se consideran «el mismo color» a efectos de armario. Esta parte ya está implementada y probada en el esqueleto:
 

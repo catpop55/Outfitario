@@ -15,6 +15,7 @@ const PARAMS: Record<string, ParamKind[]> = {
   'color.triadic': ['catalog.color', 'catalog.color'],
   'color.clash': ['catalog.color', 'catalog.color'],
   'style.coherent': ['catalog.style'],
+  'pairing.classic': ['catalog.category', 'catalog.category'],
   'formality.fitsOccasion': ['catalog.occasion'],
   'weather.season': ['season'],
   'pattern.statement': ['catalog.pattern'],
