@@ -57,7 +57,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 96 en 19 clases | ✅ Todos en verde (16/12/2026) |
+| Backend | 103 en 19 clases | ✅ Todos en verde (16/12/2026) |
 | Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -84,7 +84,7 @@
 | `wardrobe/GarmentCutoutTest` | Quitar el fondo (servicio de imágenes simulado con `@MockitoBean`): al subir la foto se guarda el recorte, la miniatura es cuadrada con la prenda entera sobre gris claro y los colores salen de la prenda; volver a la foto original y recortar otra vez; si el servicio no responde, la prenda se guarda igual con su foto y «quitar el fondo» da 503 `garment.cutoutUnavailable`; otro usuario recibe 404. |
 | `integration/ColorExtractorTest` | Ignora el fondo blanco; detecta dos colores con su proporción; detecta una prenda del mismo color que el fondo. |
 | `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
-| `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo. |
+| `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo; celeste y rosa (138°) son complementarios; los pastel combinan mejor que los vivos; un choque en un complemento pesa menos que en una prenda grande; el motivo principal es el del par más visible; colores casi iguales (blanco y blanco roto) penalizan; todo del mismo tono y blanco/negro valen 0,90 y negro con marengo menos; repetir el acento («color.echo»). |
 | `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas; **outfits de ejemplo con el básico que falta** (hasta 5, de mejor a peor, con una sola pieza marcada como `essentialCode` y el resto prendas del armario; básico inexistente → 404); **sin calzado ninguna ocasión está cubierta y cada una dice qué básico la cubriría** (`missingBasic`, p. ej. un calzado para «día a día»); lo ya cubierto no propone nada. |
@@ -242,6 +242,9 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] Archivar una prenda (RN-17: conserva el historial pero no se propone).
 - [ ] RN-03: las prendas en lavadora, archivadas o candidatas nunca aparecen en los outfits.
 - [ ] RN-06: como máximo 3 colores no neutros por outfit.
+- [ ] Armonía de color: los umbrales nuevos (superficie por hueco, croma, claridad L*, CIEDE2000 «casi iguales»)
+      están calibrados con los colores del catálogo; falta comprobar con outfits reales que el orden de las
+      sugerencias tiene sentido y que el motor no se ha vuelto más lento (las conversiones se cachean).
 - [ ] RN-18: la candidata comprada pasa a `ACTIVE` con origen `SHOP_SCAN` y conserva el precio.
 - [ ] Zona horaria: «hoy» se calcula en Europe/Madrid (probar a las 00:30 de Madrid, que en UTC aún es ayer).
 - [ ] Concurrencia: dos peticiones simultáneas de «me lo pongo» o de compra del mismo escaneo.

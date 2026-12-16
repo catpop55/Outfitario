@@ -8,6 +8,7 @@ import { TranslocoService } from '@jsverse/transloco';
 type ParamKind = string | 'number';
 const PARAMS: Record<string, ParamKind[]> = {
   'color.neutralsWithAccent': ['catalog.color'],
+  'color.echo': ['catalog.color'],
   'color.monochrome': ['catalog.color', 'catalog.color'],
   'color.analogous': ['catalog.color', 'catalog.color'],
   'color.complementary': ['catalog.color', 'catalog.color'],

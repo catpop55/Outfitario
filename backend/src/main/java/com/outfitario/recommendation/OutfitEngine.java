@@ -352,7 +352,7 @@ public final class OutfitEngine {
         ColorHarmony.Result color(List<Item> items) {
             return ColorHarmony.score(items.stream()
                     .filter(i -> i.colorHex() != null)
-                    .map(i -> new ColorHarmony.GarmentColor(i.colorCode(), i.colorHex(), i.neutral()))
+                    .map(i -> new ColorHarmony.GarmentColor(i.colorCode(), i.colorHex(), i.neutral(), i.slot()))
                     .toList());
         }
 
