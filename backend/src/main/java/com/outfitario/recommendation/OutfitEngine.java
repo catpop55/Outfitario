@@ -19,21 +19,22 @@ import java.util.stream.Collectors;
  * <ol>
  *   <li>Filtra las prendas por temporada (o temperatura), formalidad de la ocasión y uso reciente.</li>
  *   <li>Construye los outfits hueco a hueco con búsqueda en haz (beam search, K = 50).</li>
- *   <li>Descarta las combinaciones que incumplen las reglas de estilismo.</li>
- *   <li>Puntúa con 7 criterios ponderados y añade complementos solo si suben la nota.</li>
+ *   <li>Descarta las combinaciones que incumplen las reglas de estilismo, incluidas las parejas de prendas
+ *       que no tienen sentido juntas ({@link FashionRules}).</li>
+ *   <li>Puntúa con 8 criterios ponderados y añade complementos solo si suben la nota.</li>
  *   <li>Elige los N mejores diversificando con MMR (λ = 0,7) y redacta los motivos.</li>
  * </ol>
  */
 public final class OutfitEngine {
 
-    public static final String VERSION = "engine-1.0";
+    public static final String VERSION = "engine-1.1";
     static final int BEAM_WIDTH = 50;
     static final double MMR_LAMBDA = 0.7;
     static final double GOOD_SCORE = 60;
 
     /** Pesos de los criterios (suman 1). */
-    static final double W_COLOR = 0.25, W_TASTE = 0.20, W_FORMALITY = 0.15, W_STYLE = 0.15,
-            W_PATTERN = 0.10, W_WEATHER = 0.10, W_ROTATION = 0.05;
+    static final double W_COLOR = 0.22, W_TASTE = 0.18, W_FORMALITY = 0.14, W_STYLE = 0.12, W_PAIRING = 0.12,
+            W_PATTERN = 0.08, W_WEATHER = 0.10, W_ROTATION = 0.04;
 
     /** Familias de estilos que combinan entre sí (un estilo puede estar en varias). */
     static final List<Set<String>> STYLE_FAMILIES = List.of(
@@ -234,7 +235,8 @@ public final class OutfitEngine {
         return bold <= 1                // como mucho un estampado llamativo
                 && boldnessSum <= 3     // y la suma de intensidades no pasa de 3
                 && maxF - minF <= 2     // formalidad coherente entre prendas
-                && chromatic.size() <= 3;
+                && chromatic.size() <= 3
+                && FashionRules.allowed(items);   // ni parejas de prendas que no tienen sentido juntas
     }
 
     static boolean isMain(Slot slot) {
@@ -323,6 +325,7 @@ public final class OutfitEngine {
                     + W_TASTE * taste(items)
                     + W_FORMALITY * formality(items)
                     + W_STYLE * style(items).score()
+                    + W_PAIRING * FashionRules.pairing(items).score()
                     + W_PATTERN * pattern(items)
                     + W_WEATHER * weather(items)
                     + W_ROTATION * rotation(items));
@@ -331,21 +334,24 @@ public final class OutfitEngine {
         Candidate candidate(List<Item> items, String hash) {
             ColorHarmony.Result color = color(items);
             StyleScore style = style(items);
+            FashionRules.Pairing pairing = FashionRules.pairing(items);
             Map<String, Double> breakdown = new LinkedHashMap<>();
             breakdown.put("color", color.score());
             breakdown.put("taste", taste(items));
             breakdown.put("formality", formality(items));
             breakdown.put("style", style.score());
+            breakdown.put("pairing", pairing.score());
             breakdown.put("pattern", pattern(items));
             breakdown.put("weather", weather(items));
             breakdown.put("rotation", rotation(items));
             double score = 100 * (W_COLOR * breakdown.get("color") + W_TASTE * breakdown.get("taste")
                     + W_FORMALITY * breakdown.get("formality") + W_STYLE * breakdown.get("style")
+                    + W_PAIRING * breakdown.get("pairing")
                     + W_PATTERN * breakdown.get("pattern") + W_WEATHER * breakdown.get("weather")
                     + W_ROTATION * breakdown.get("rotation"));
             List<Item> ordered = items.stream().sorted(Comparator.comparingInt(i -> i.slot().ordinal())).toList();
             return new Candidate(ordered, Math.round(score * 100) / 100.0, breakdown,
-                    reasons(items, color, style, breakdown), hash);
+                    reasons(items, color, style, pairing, breakdown), hash);
         }
 
         /** 25 %: armonía del color principal de cada prenda (ColorHarmony, apartado 7.6). */
@@ -436,9 +442,11 @@ public final class OutfitEngine {
         }
 
         /** Motivos en forma de claves i18n con parámetros (apartado 7.7). Como mucho 4, empezando por los más fuertes. */
-        List<String> reasons(List<Item> items, ColorHarmony.Result color, StyleScore style, Map<String, Double> b) {
+        List<String> reasons(List<Item> items, ColorHarmony.Result color, StyleScore style,
+                             FashionRules.Pairing pairing, Map<String, Double> b) {
             List<String> out = new ArrayList<>();
             if (!color.reasons().isEmpty() && b.get("color") >= 0.75) out.add(color.reasons().get(0));
+            if (pairing.reason() != null && b.get("pairing") >= 0.75) out.add(pairing.reason());
             if (style.dominant() != null && b.get("style") >= 0.8) out.add("style.coherent:" + style.dominant());
             if (b.get("formality") >= 0.85) out.add("formality.fitsOccasion:" + req.occasion().code());
             boolean layered = items.stream().anyMatch(i -> i.slot() == Slot.OUTERWEAR);

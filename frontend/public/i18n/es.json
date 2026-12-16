@@ -289,6 +289,10 @@
     "style": {
       "coherent": "Estilo coherente: {{a}}"
     },
+    "pairing": {
+      "classic": "Combinación clásica: {{a}} con {{b}}",
+      "suit": "Traje completo: chaqueta y pantalón a juego"
+    },
     "formality": {
       "fitsOccasion": "Formalidad adecuada para: {{a}}"
     },
@@ -322,6 +326,7 @@
     "taste": "Tus gustos",
     "formality": "Formalidad",
     "style": "Estilo",
+    "pairing": "Combinación",
     "pattern": "Estampados",
     "weather": "Tiempo",
     "rotation": "Variedad"
