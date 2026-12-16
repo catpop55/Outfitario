@@ -3,7 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { Garment, GarmentApi, swatchOf } from '../../core/api/garment.api';
+import { Garment, GarmentApi } from '../../core/api/garment.api';
+import { GarmentThumb } from '../../shared/garment/garment-thumb';
 import { messageKeyOf } from '../../core/http/problem';
 import { compressImage } from '../../shared/camera/compress-image';
 
@@ -19,7 +20,7 @@ const IN_USE = (g: Garment) => g.status === 'ACTIVE' || g.status === 'IN_LAUNDRY
 @Component({
   selector: 'app-wardrobe-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, GarmentThumb],
   host: { class: 'page' },
   template: `
     <div class="topbar">
@@ -47,7 +48,7 @@ const IN_USE = (g: Garment) => g.status === 'ACTIVE' || g.status === 'IN_LAUNDRY
                   @if (g.thumbnailUrl) {
                     <img [src]="g.thumbnailUrl" alt="" />
                   } @else {
-                    <span class="swatch" [style.background]="swatch(g)"></span>
+                    <app-garment-thumb class="swatch" [garment]="g" />
                   }
                 </a>
               </li>
@@ -93,7 +94,7 @@ const IN_USE = (g: Garment) => g.status === 'ACTIVE' || g.status === 'IN_LAUNDRY
                 @if (g.thumbnailUrl) {
                   <img class="thumb" [src]="g.thumbnailUrl" alt="" loading="lazy" />
                 } @else {
-                  <span class="swatch" [style.background]="swatch(g)" aria-hidden="true"></span>
+                  <app-garment-thumb class="swatch" [garment]="g" aria-hidden="true" />
                 }
                 <span class="name">{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
                 @if (g.favorite) {
@@ -152,6 +153,7 @@ const IN_USE = (g: Garment) => g.status === 'ACTIVE' || g.status === 'IN_LAUNDRY
       border: 2px dashed var(--c-accent);
       border-radius: var(--radius-m);
       img, .swatch { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .swatch { border: 0; border-radius: 0; }
     }
     .filters {
       display: flex;
@@ -199,6 +201,7 @@ const IN_USE = (g: Garment) => g.status === 'ACTIVE' || g.status === 'IN_LAUNDRY
       object-fit: cover;
       background: var(--c-bg);
     }
+    .swatch { background: #f3f2f5; }   /* el gris de las miniaturas sin fondo */
     .name {
       display: -webkit-box;
       overflow: hidden;
@@ -288,9 +291,6 @@ export class WardrobePage {
       });
   }
 
-  swatch(g: Garment): string {
-    return swatchOf(g);
-  }
 
   async onPhoto(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
