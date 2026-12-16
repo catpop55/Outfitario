@@ -4,7 +4,14 @@
 > (de seguridad o de otro tipo) quedan por comprobar, para dejar la aplicación probada de principio a fin antes de la
 > entrega. **Se actualiza cada vez que se añade una funcionalidad o un test.**
 >
-> **Última actualización:** 16/12/2026 · «¿Qué me falta?» enseña una foto de producto de cada básico
+> **Última actualización:** 16/12/2026 · «¿Para qué puedes vestirte hoy?» se puede tocar: las ocasiones cubiertas
+> llevan a Outfits con esa ocasión elegida (`?ocasion=`), y las no cubiertas enseñan el básico que bastaría para cubrirla
+> (o que hacen falta varias prendas). Comprobado en la app (oficina → botines chelsea; boda → mocasines; `?ocasion=`
+> elige «Reunión familiar»). Antes, el mismo día: «¿Qué me falta?»: «Outfits sugeridos» (en lugar de «Mirar en tienda»)
+> enseña hasta 5 outfits con el básico (`GET /insights/gaps/{code}/outfits`); la prenda que no tienes va con borde
+> discontinuo y la etiqueta «No la tienes». Comprobado en la app con la cuenta demo. **Los tests de outfits, «qué me
+> falta» y modo tienda ya no usan la cuenta demo** (fallaban 7 tras borrar sus prendas de ejemplo): cargan su propio armario
+> con `src/test/resources/sql/example-wardrobe.sql` dentro de la transacción del test. Antes: «¿Qué me falta?» enseña una foto de producto de cada básico
 > (`frontend/public/basics/<CODE>.jpg`, 31 fotos generadas con SDXL y recortadas con `tools/basics/gen_basics.py`; si una
 > falta, sale la silueta). Comprobado en la app con la cuenta demo (botines, zapatillas, mocasines). 15/12/2026 · el Probador pasa a ser una pestaña propia de la barra inferior (antes era un
 > acceso desde Inicio) y el Perfil deja de serlo: se abre con «Mi perfil» (botón redondo con la inicial) arriba en Inicio, y el perfil vuelve
@@ -43,7 +50,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 93 en 18 clases | ✅ Todos en verde (14/12/2026) |
+| Backend | 95 en 18 clases | ✅ Todos en verde (16/12/2026) |
 | Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -72,7 +79,7 @@
 | `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo. |
 | `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
-| `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas. |
+| `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas; **outfits de ejemplo con el básico que falta** (hasta 5, de mejor a peor, con una sola pieza marcada como `essentialCode` y el resto prendas del armario; básico inexistente → 404); **sin calzado ninguna ocasión está cubierta y cada una dice qué básico la cubriría** (`missingBasic`, p. ej. un calzado para «día a día»); lo ya cubierto no propone nada. |
 | `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen y avisando antes de cada prenda; ignora el calzado; pide al servicio que detecte el tipo de foto (`auto`); sin nada que se pueda probar da `tryon.nothingToWear`; sabe si el resultado ya está guardado (otra semilla, otro resultado); si se cancela a medias no sigue ni guarda nada. |
 | `tryon/TryOnJobsTest` | Cola del probador: responde al momento y genera en segundo plano (QUEUED → RUNNING con la prenda en curso → DONE); si ya estaba generada no se encola; una prueba nueva cancela la anterior del mismo usuario pero no las de otros, y la posición en la cola es correcta; otro usuario recibe 404 al consultarla o cancelarla; si el servicio cae, FAILED con `tryon.unavailable`; los errores de la petición salen al momento. |
 | `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
@@ -283,6 +290,7 @@ posible, en una comprobación manual documentada aquí con la fecha.
 - [ ] No se puede añadir foto a una prenda ya creada. (Las 19 prendas de ejemplo sin foto que `V100__demo_data.sql`
       mete en la cuenta demo se borraron de la BD local el 15/12/2026, a petición del usuario, con sus outfits y usos;
       en una BD nueva de desarrollo vuelven a crearse.)
+- [ ] La pantalla «¿Qué me falta?» (outfits con el básico, borde de «No la tienes») no tiene test de componente.
 - [ ] Las fotos de los básicos están atadas a la lista de `essential_items` (V2__seed_catalogs.sql): si se añade un
       básico nuevo hay que generar su foto (`gen_basics.py --only CODE`); mientras tanto sale su silueta. No hay test que
       compruebe que cada básico tiene foto, ni test de componente de la pantalla.

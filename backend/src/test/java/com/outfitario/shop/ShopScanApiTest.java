@@ -12,6 +12,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Modo tienda (apartado 7.10) con el armario de demostración. */
+/** Modo tienda (apartado 7.10) con el armario de ejemplo (sql/example-wardrobe.sql). */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Sql(scripts = "/sql/example-wardrobe.sql", config = @SqlConfig(encoding = "UTF-8"))
 @Transactional
 class ShopScanApiTest {
 
@@ -52,7 +55,7 @@ class ShopScanApiTest {
 
     @BeforeEach
     void token() {
-        demo = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("demo@outfitario.test").orElseThrow()).value();
+        demo = "Bearer " + tokens.issue(users.findByEmailIgnoreCase("armario@outfitario.test").orElseThrow()).value();
     }
 
     private String scan(int rgb, String category, String price) throws Exception {
