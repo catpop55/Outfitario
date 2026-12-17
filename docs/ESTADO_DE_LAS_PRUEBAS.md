@@ -57,7 +57,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 112 en 20 clases | ✅ Todos en verde (16/12/2026) |
+| Backend | 116 en 21 clases | ✅ Todos en verde (16/12/2026) |
 | Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -86,12 +86,13 @@
 | `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
 | `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo; celeste y rosa (138°) son complementarios; los pastel combinan mejor que los vivos; un choque en un complemento pesa menos que en una prenda grande; el motivo principal es el del par más visible; colores casi iguales (blanco y blanco roto) penalizan; todo del mismo tono y blanco/negro valen 0,90 y negro con marengo menos; repetir el acento («color.echo»). |
 | `recommendation/FashionRulesTest` | La corbata necesita camisa; nada de verano con invierno (sandalias + plumas, pantalón corto + bufanda); ropa de deporte no va con ropa de vestir ni de noche; las fórmulas clásicas suben la nota y dan motivo; traje completo frente a chaqueta de traje suelta; todo vaquero del mismo lavado; el motor nunca propone una combinación imposible. |
+| `shop/ShopSimilarityTest` | La misma foto con los colores en otro orden (negro 53 % + marino 47 % frente a marino 54 % + negro 46 %) es casi igual; polo negro frente a gris marengo es parecido pero no igual, y marino frente a azul eléctrico no; otro color u otra prenda no cuentan; un color del 30 % o más cuenta como de la prenda. |
 | `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden; el abrigo puede ser un punto más formal que la ocasión pero no menos (blazer de 5 en «Trabajo casual»); con frío, si ningún abrigo encaja, el outfit sale sin abrigo. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas; **outfits de ejemplo con el básico que falta** (hasta 5, de mejor a peor, con una sola pieza marcada como `essentialCode` y el resto prendas del armario; básico inexistente → 404); **sin calzado ninguna ocasión está cubierta y cada una dice qué básico la cubriría** (`missingBasic`, p. ej. un calzado para «día a día»); lo ya cubierto no propone nada. |
 | `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen y avisando antes de cada prenda; ignora el calzado; pide al servicio que detecte el tipo de foto (`auto`); sin nada que se pueda probar da `tryon.nothingToWear`; sabe si el resultado ya está guardado (otra semilla, otro resultado); si se cancela a medias no sigue ni guarda nada. |
 | `tryon/TryOnJobsTest` | Cola del probador: responde al momento y genera en segundo plano (QUEUED → RUNNING con la prenda en curso → DONE); si ya estaba generada no se encola; una prueba nueva cancela la anterior del mismo usuario pero no las de otros, y la posición en la cola es correcta; otro usuario recibe 404 al consultarla o cancelarla; si el servicio cae, FAILED con `tryon.unavailable`; los errores de la petición salen al momento. |
-| `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
+| `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda y da 0 outfits nuevos; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
 
 ### Frontend (`frontend/src/app/`)
 
@@ -132,6 +133,11 @@
 - 17/12/2026 (fallo encontrado por el usuario y corregido): en Outfits, la fila de ocasiones se cortaba en seco por la
   derecha en pantallas anchas («Boda (inv…»). Ahora, a partir de 600 px, las ocasiones ocupan varias líneas; en móvil se
   sigue desplazando con el dedo, con los bordes difuminados y la ocasión elegida centrada. Capturas a 1400 y 390 px.
+- 17/12/2026 (fallo encontrado por el usuario y corregido): en el modo tienda, la misma foto del polo que ya estaba en el
+  armario salía como compra aconsejable con 5 outfits nuevos y «cubre un básico (polo marino)». Causa: solo se comparaba el
+  color principal y el análisis de las dos fotos invirtió el orden (negro 53/marino 47 frente a marino 54/negro 46). Ahora
+  se compara la mezcla completa. Repetido con la misma foto: «Mejor no», 0 outfits nuevos, «Ya tienes una casi igual»;
+  y «¿Qué me falta?» ya no propone el polo marino. (El escaneo de prueba se borró después.)
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---

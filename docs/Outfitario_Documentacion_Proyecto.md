@@ -3197,7 +3197,8 @@ En lugar de decir «te falta una camisa blanca» a secas, Outfitario **simula** 
 *Algoritmo de huecos*
 ```text
 para cada básico b en essential_items (filtrado por el tipo de moda del usuario):
-    si el armario ya tiene una prenda ACTIVE de la misma categoría y color (ΔE2000 < 10): continuar
+    si el armario ya tiene una prenda ACTIVE de la misma categoría con ese color entre los importantes
+        (principal o ≥ 30 % de la prenda, ΔE2000 < 10): continuar
     v ← prenda virtual con los atributos de b
     desbloquea(b) ← nº de outfits distintos con v fijada y puntuación ≥ 60   (máx. 50)
     prioridad(b)  ← desbloquea(b) × (6 − b.prioridad)/5 × (1 + 0,3·ocasión_sin_cubrir(b)) × afinidad(b)
@@ -3218,15 +3219,17 @@ para cada ocasión habitual del usuario sin ningún outfit posible:
 | Indicador | Cálculo |
 |---|---|
 | Compatibilidad (0-100) | Media de la puntuación de los 5 mejores outfits con la candidata fijada. |
-| Outfits nuevos | Número de outfits distintos con la candidata y puntuación ≥ 60 (como en los huecos). |
-| Prendas parecidas | Prendas ACTIVE de la misma categoría con ΔE2000 < 10 entre colores principales y estampado de la misma intensidad. |
-| Cubre un hueco | Coincide con un básico pendiente (categoría + color). |
+| Outfits nuevos | Número de outfits distintos con la candidata y puntuación ≥ 60 (como en los huecos). Si ya tiene una casi igual, 0: esos outfits ya los puede hacer con la suya. |
+| Distancia entre mezclas de color | Para cada color de una prenda, el ΔE2000 al color más cercano de la otra, ponderado por su porcentaje; se toma el peor de los dos sentidos. «Negro 53 % + marino 47 %» y «marino 54 % + negro 46 %» dan 0 aunque el color principal cambie. |
+| Prendas casi iguales | Prendas ACTIVE de la misma categoría, distancia entre mezclas < 10 y estampado de la misma intensidad. |
+| Prendas parecidas | Misma categoría y distancia entre mezclas < 20 (p. ej. polo negro y polo gris marengo). |
+| Cubre un hueco | Coincide con un básico pendiente (categoría + uno de sus colores importantes). |
 | Coste por uso estimado | precio ÷ usos al año estimados, con usos = min(60, 4 + 2 × outfits nuevos). |
 
 | Veredicto | Condición |
 |---|---|
-| Compra recomendada | Outfits nuevos ≥ 8 y compatibilidad ≥ 70, sin prendas casi iguales (o cubre un hueco). |
-| No recomendada | Outfits nuevos < 3, compatibilidad < 55, o ya tienes algo casi igual y no cubre ningún hueco. |
+| Compra recomendada | Outfits nuevos ≥ 8 y compatibilidad ≥ 70, sin prendas casi iguales ni parecidas. |
+| No recomendada | Outfits nuevos < 3, compatibilidad < 55, o ya tienes algo casi igual. |
 | Piénsatelo | Resto de casos, con los motivos a favor y en contra. |
 
 
