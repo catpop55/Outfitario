@@ -38,8 +38,24 @@ import { ReasonPipe } from '../../shared/i18n/reason.pipe';
           <dl class="numbers">
             <div><dt>Compatibilidad</dt><dd>{{ round(s.compatibility) }}<small>/100</small></dd></div>
             <div><dt>Outfits nuevos</dt><dd>{{ s.newOutfits }}</dd></div>
-            <div><dt>Coste por puesta</dt><dd>{{ s.costPerUse !== null ? euros(s.costPerUse) : '—' }}</dd></div>
+            <div><dt>Ocasiones</dt><dd>{{ s.newOccasions.length }}<small> {{ s.newOccasions.length === 1 ? 'nueva' : 'nuevas' }}</small></dd></div>
           </dl>
+          @if (s.newOccasions.length) {
+            <p class="unlock">
+              <strong>Ahora no tienes con qué ir a:</strong>
+              @for (o of s.newOccasions; track o; let last = $last) {
+                {{ 'catalog.occasion.' + o | transloco }}{{ last ? '.' : ', ' }}
+              }
+              Con esta prenda, sí.
+            </p>
+          }
+          @if (s.idealFor.length) {
+            <p class="uses"><strong>Ideal para:</strong>
+              @for (o of s.idealFor; track o; let last = $last) {
+                {{ 'catalog.occasion.' + o | transloco }}{{ last ? '' : ', ' }}
+              }
+            </p>
+          }
           @if (s.pros.length) {
             <ul class="pros">@for (p of s.pros; track p) { <li>{{ p | reason }}</li> }</ul>
           }
@@ -187,6 +203,11 @@ import { ReasonPipe } from '../../shared/i18n/reason.pipe';
     .head { display: flex; align-items: center; gap: 12px; img { width: 72px; height: 72px; border-radius: var(--radius-m); object-fit: cover; } }
     .label { margin: 0; font-size: 24px; font-weight: 800; color: var(--c-primary-dark); }
     .what { margin: 2px 0 0; color: var(--c-text-2); }
+    .uses { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--c-text); }
+    .unlock {
+      margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-m); font-size: 14px; line-height: 1.45;
+      background: rgb(255 255 255 / 80%); border-left: 4px solid var(--c-accent);
+    }
     .numbers {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0;
       div { padding: 8px; border-radius: var(--radius-m); background: rgb(255 255 255 / 70%); text-align: center; }

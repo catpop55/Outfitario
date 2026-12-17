@@ -57,8 +57,8 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 116 en 21 clases | ✅ Todos en verde (16/12/2026) |
-| Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
+| Backend | 117 en 21 clases | ✅ Todos en verde (16/12/2026) |
+| Frontend | 22 en 8 ficheros | ✅ Todos en verde (17/12/2026); salvo la miniatura de prenda y la composición del look del día, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
 | Rendimiento (RNF-01: p95 < 300 ms con 50 usuarios) | 0 | ❌ Sin hacer |
@@ -92,7 +92,7 @@
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas; **outfits de ejemplo con el básico que falta** (hasta 5, de mejor a peor, con una sola pieza marcada como `essentialCode` y el resto prendas del armario; básico inexistente → 404); **sin calzado ninguna ocasión está cubierta y cada una dice qué básico la cubriría** (`missingBasic`, p. ej. un calzado para «día a día»); lo ya cubierto no propone nada. |
 | `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen y avisando antes de cada prenda; ignora el calzado; pide al servicio que detecte el tipo de foto (`auto`); sin nada que se pueda probar da `tryon.nothingToWear`; sabe si el resultado ya está guardado (otra semilla, otro resultado); si se cancela a medias no sigue ni guarda nada. |
 | `tryon/TryOnJobsTest` | Cola del probador: responde al momento y genera en segundo plano (QUEUED → RUNNING con la prenda en curso → DONE); si ya estaba generada no se encola; una prueba nueva cancela la anterior del mismo usuario pero no las de otros, y la posición en la cola es correcta; otro usuario recibe 404 al consultarla o cancelarla; si el servicio cae, FAILED con `tryon.unavailable`; los errores de la petición salen al momento. |
-| `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda y da 0 outfits nuevos; una camisa blanca cubre un hueco y se puede comprar; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
+| `shop/ShopScanApiTest` | Una camisa casi igual a una que ya tiene no se recomienda y da 0 outfits nuevos; una camisa blanca cubre un hueco y se puede comprar, dice para qué ocasiones es ideal (como mucho 3) y la respuesta ya no lleva el coste por puesta; una americana no sale como ideal ni como ocasión nueva para clase, viaje, día a día, playa o deporte; descartar borra el escaneo y la foto; sin decir qué prenda es no se analiza. |
 
 ### Frontend (`frontend/src/app/`)
 
@@ -103,6 +103,7 @@
 | `core/http/auth.interceptor.spec.ts` | Sin sesión no añade cabecera; con sesión añade el Bearer. |
 | `core/http/problem.spec.ts` | `messageKeyOf`: clave de la API, sin conexión, errores propios del navegador y genérico (nunca mensajes técnicos). |
 | `shared/garment/garment-thumb.spec.ts` | Miniatura de prenda: elige la silueta por tipo (vaqueros, tacones…) y, si el tipo es nuevo, por el hueco (calzado → zapatilla) o una genérica; sin foto pinta la silueta con el color de la prenda; con foto enseña la foto. |
+| `features/home/today-look.spec.ts` | Look del día (estilo revista): 3 láminas por fila y, con 4 prendas o con vestido + calzado, 2 por fila para que no queden pequeñas; cada lámina con un fondo suave distinto; la cabecera lleva el número del día. |
 | `core/tryon/tryon-jobs.spec.ts` | Prueba del probador en segundo plano: consulta el estado cada 1,5 s hasta que está lista y calcula el progreso (prendas + pasos); se retoma al recargar la página; si el servidor ya no la conoce (404), la olvida; cancelar avisa al servidor y deja de consultar. |
 | `core/api/me.api.spec.ts` | `blobErrorToJson`: un error que llega como Blob (exportación) se convierte para leer su `messageKey`; si no es JSON o no es Blob, se deja igual. |
 
@@ -138,6 +139,25 @@
   color principal y el análisis de las dos fotos invirtió el orden (negro 53/marino 47 frente a marino 54/negro 46). Ahora
   se compara la mezcla completa. Repetido con la misma foto: «Mejor no», 0 outfits nuevos, «Ya tienes una casi igual»;
   y «¿Qué me falta?» ya no propone el polo marino. (El escaneo de prueba se borró después.)
+- 17/12/2026: modo tienda sin la cifra de coste por puesta (petición del usuario: no le servía). Se sigue calculando por
+  dentro y se cuenta con palabras. Después, a petición del usuario (una americana salía «para clase y viaje» y «combina
+  con 6 de tus 7» no decía nada), se sustituye por «Ideal para» (máx. 3 ocasiones de su formalidad) y «Ocasiones nuevas»
+  (para las que hoy no tiene con qué vestirse). Repetido con su foto de la americana: «Ideal para: Oficina, Entrevista de
+  trabajo, Boda (invitado)». Escaneo temporal borrado después. Los escaneos antiguos enseñan los motivos sin importe.
+  Falta ver en pantalla el recuadro «Ahora no tienes con qué ir a…» (con el armario demo no sale ninguna ocasión nueva).
+- 17/12/2026: nuevo diseño del look del día en Inicio, tras tres intentos que no gustaron al usuario (bloque morado,
+  collage con la prenda principal gigante y un «flat lay» que en pantallas anchas quedaba enorme y descuadrado). Ahora
+  es estilo revista (componente `TodayLook`): cabecera «Outfitario · Edición diaria · Nº 17 · Dic», titular serif
+  «El look de hoy», cada prenda recortada en su lámina (mismo tamaño, fondo suave, numerada y con su nombre), el motivo
+  como cita y los botones «Me lo pongo» / «Otra idea». En ordenador, doble página (texto a la izquierda, láminas a la
+  derecha, de 560 px como mucho); en el móvil, titular, láminas, cita y botones. Capturas a 390 y 1280 px. El estado
+  «Apuntado» no se ha visto para no anotar un uso falso.
+- 17/12/2026: el resto de Inicio, al mismo estilo que el look del día, porque el usuario veía demasiada diferencia de
+  colores. Saludo con titular serif y la fecha en versalitas, rótulos de sección en mayúsculas con línea fina («Dale
+  una vuelta», «Te puede interesar»), tarjetas en papel crema o con los mismos fondos suaves que las láminas, avatar y
+  botones en tinta oscura, y las cifras del armario como pie de revista (número serif grande y etiqueta). Capturas de
+  la página entera a 390 y 1280 px; 22 pruebas del frontend en verde y build sin avisos. No se han visto en pantalla
+  el aviso de prendas sin revisar ni el bloque «Empieza por tu armario», porque la cuenta demo no los muestra.
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---

@@ -36,8 +36,12 @@ public class OutfitSimulator {
     public record Snapshot(List<Garment> garments, List<OutfitEngine.Item> items, Map<String, Double> preferences,
                            List<Occasion> occasions, LocalDate today, Season season) {}
 
-    /** newOutfits: outfits distintos con nota ≥ 60 (máx. 50) · best: los 5 mejores · occasions: dónde encaja. */
-    public record Simulation(int newOutfits, List<Candidate> best, List<String> occasions) {}
+    /**
+     * newOutfits: outfits distintos con nota ≥ 60 (máx. 50) · best: los 5 mejores · occasions: dónde encaja ·
+     * bestByOccasion: mejor nota con la prenda en cada ocasión donde sale algún outfit (en el orden del catálogo).
+     */
+    public record Simulation(int newOutfits, List<Candidate> best, List<String> occasions,
+                             Map<String, Double> bestByOccasion) {}
 
     private final GarmentRepository garments;
     private final OccasionRepository occasions;
@@ -58,12 +62,16 @@ public class OutfitSimulator {
         Map<String, Candidate> all = new LinkedHashMap<>();
         Set<String> good = new HashSet<>();
         List<String> fits = new ArrayList<>();
+        Map<String, Double> bestByOccasion = new LinkedHashMap<>();
         for (Occasion o : s.occasions()) {
             OutfitEngine.Occasion occasion = toEngine(o);
             if (!OutfitEngine.fitsOccasion(extra, occasion)) continue;
             OutfitEngine.Result r = OutfitEngine.generate(wardrobe, new OutfitEngine.Request(occasion, s.season(), null,
                     s.today(), Set.of(extra.id()), Set.of(), s.preferences(), MAX_OUTFITS));
-            if (!r.outfits().isEmpty()) fits.add(o.getCode());
+            if (!r.outfits().isEmpty()) {
+                fits.add(o.getCode());
+                bestByOccasion.put(o.getCode(), r.outfits().get(0).score());
+            }
             for (Candidate c : r.outfits()) {
                 all.merge(c.combinationHash(), c, (a, b) -> a.score() >= b.score() ? a : b);
                 if (c.score() >= GOOD_SCORE) good.add(c.combinationHash());
@@ -73,7 +81,7 @@ public class OutfitSimulator {
                 .sorted(Comparator.comparingDouble(Candidate::score).reversed())
                 .limit(5)
                 .toList();
-        return new Simulation(Math.min(MAX_OUTFITS, good.size()), best, fits);
+        return new Simulation(Math.min(MAX_OUTFITS, good.size()), best, fits, bestByOccasion);
     }
 
     /** Mejor puntuación posible hoy para cada ocasión (null si con el armario actual no se puede vestir para ella). */
