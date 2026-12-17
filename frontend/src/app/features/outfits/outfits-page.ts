@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, effect, ElementRef, inject, Injector, input, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -120,7 +120,15 @@ interface WeatherOption {
     }
     .section-title { margin-top: 16px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; }
-    .chips.scroll { flex-wrap: nowrap; margin: 0 -16px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+    /* En móvil la fila se desplaza con el dedo; los bordes se difuminan para que se note que hay más ocasiones */
+    .chips.scroll {
+      flex-wrap: nowrap; margin: 0 -16px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none;
+      mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 40px), transparent 100%);
+    }
+    /* Con sitio de sobra, todas las ocasiones a la vista en varias líneas: nada cortado */
+    @media (min-width: 600px) {
+      .chips.scroll { flex-wrap: wrap; margin: 0; padding: 4px 0; overflow: visible; mask-image: none; }
+    }
     .generate { margin: 18px 0 8px; }
     .pinned { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; .btn { min-height: 36px; margin-left: auto; } }
     .list { display: grid; gap: 14px; margin-top: 12px; }
@@ -160,6 +168,21 @@ export class OutfitsPage implements OnInit {
   readonly problem = signal<string | null>(null);
   readonly toast = signal<string | null>(null);
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
+
+  /** En móvil, la ocasión elegida se desplaza hasta quedar a la vista (p. ej. al llegar con ?ocasion=WEDDING_GUEST). */
+  private readonly keepSelectedVisible = effect(() => {
+    this.occasions();
+    this.occasion();
+    afterNextRender(() => {
+      const row = this.host.nativeElement.querySelector('.chips.scroll') as HTMLElement | null;
+      const chip = row?.querySelector('.chip.on') as HTMLElement | null;
+      if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+      const left = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+      row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }, { injector: this.injector });
+  });
 
   async ngOnInit(): Promise<void> {
     const occasion = this.ocasion();

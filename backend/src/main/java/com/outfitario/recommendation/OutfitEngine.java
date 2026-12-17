@@ -110,7 +110,9 @@ public final class OutfitEngine {
         b = expand(b, get(pool, Slot.MIDLAYER), pinnedSlots.contains(Slot.MIDLAYER), o -> true, req, scorer);
         boolean cold = req.temperatureC() != null ? req.temperatureC() < 16 : req.season() == Season.WINTER;
         boolean outerRequired = (cold || pinnedSlots.contains(Slot.OUTERWEAR)) && !get(pool, Slot.OUTERWEAR).isEmpty();
-        b = expand(b, get(pool, Slot.OUTERWEAR), outerRequired, o -> true, req, scorer);
+        // Sin abrigo fijado, mejor un outfit sin abrigo que ninguno; si está fijado, tiene que salir sí o sí
+        b = expand(b, get(pool, Slot.OUTERWEAR), outerRequired, o -> true, req, scorer,
+                !pinnedSlots.contains(Slot.OUTERWEAR));
 
         // Complementos de forma voraz: solo si suben la puntuación (o están fijados)
         Map<String, List<Item>> unique = new LinkedHashMap<>();
@@ -162,14 +164,31 @@ public final class OutfitEngine {
         return it.seasons().isEmpty() || it.seasons().contains(req.season());
     }
 
+    /**
+     * Formalidad dentro del rango de la ocasión. Los complementos admiten ±1. La prenda de abrigo admite
+     * un punto <i>por encima</i> (nunca por debajo): un blazer sobre vaqueros es justo la fórmula del
+     * smart casual, mientras que un plumas no vale para una boda. La diferencia entre prendas (≤ 2) se
+     * sigue comprobando en las reglas eliminatorias.
+     */
     public static boolean fitsOccasion(Item it, Occasion o) {
-        int margin = ACCESSORY_SLOTS.contains(it.slot()) ? 1 : 0;
-        return it.formality() >= o.minFormality() - margin && it.formality() <= o.maxFormality() + margin;
+        int below = ACCESSORY_SLOTS.contains(it.slot()) ? 1 : 0;
+        int above = ACCESSORY_SLOTS.contains(it.slot()) || it.slot() == Slot.OUTERWEAR ? 1 : 0;
+        return it.formality() >= o.minFormality() - below && it.formality() <= o.maxFormality() + above;
     }
 
     /** Un paso de la búsqueda en haz: añade una prenda del hueco a cada outfit parcial y se queda con los K mejores. */
     private static List<List<Item>> expand(List<List<Item>> beam, List<Item> options, boolean required,
                                            Predicate<List<Item>> appliesTo, Request req, Scorer scorer) {
+        return expand(beam, options, required, appliesTo, req, scorer, false);
+    }
+
+    /**
+     * @param fallback si el hueco es obligatorio pero ninguna opción encaja con un outfit parcial, se conserva
+     *                 el outfit sin esa prenda (para el abrigo: mejor un outfit sin abrigo que ninguno)
+     */
+    private static List<List<Item>> expand(List<List<Item>> beam, List<Item> options, boolean required,
+                                           Predicate<List<Item>> appliesTo, Request req, Scorer scorer,
+                                           boolean fallback) {
         List<List<Item>> next = new ArrayList<>();
         for (List<Item> partial : beam) {
             if (!appliesTo.test(partial)) {
@@ -179,11 +198,16 @@ public final class OutfitEngine {
             if (!required || options.isEmpty()) {
                 next.add(partial);
             }
+            boolean any = false;
             for (Item option : options) {
                 List<Item> candidate = with(partial, option);
                 if (isValid(candidate, req)) {
                     next.add(candidate);
+                    any = true;
                 }
+            }
+            if (required && !any && fallback && !options.isEmpty()) {
+                next.add(partial);
             }
         }
         return next.stream()

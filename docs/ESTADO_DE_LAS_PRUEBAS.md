@@ -57,7 +57,7 @@
 
 | Ámbito | Tests | Estado |
 |---|---|---|
-| Backend | 110 en 20 clases | ✅ Todos en verde (16/12/2026) |
+| Backend | 112 en 20 clases | ✅ Todos en verde (16/12/2026) |
 | Frontend | 20 en 7 ficheros | ✅ Todos en verde (15/12/2026); salvo la miniatura de prenda, solo cubren utilidades: **ninguna pantalla tiene test** |
 | Extremo a extremo (navegador) | 0 | ❌ Solo pruebas manuales en el navegador |
 | Seguridad automatizada (ZAP, auditoría de dependencias) | 0 | ❌ Solo Dependabot |
@@ -86,7 +86,7 @@
 | `integration/MediaSecurityTest` | El almacenamiento rechaza path traversal; las URL firmadas caducan y no se pueden manipular; las fotos se redimensionan y pierden el EXIF; un fichero que no es una imagen se rechaza. |
 | `recommendation/ColorHarmonyTest` | Conversión a Lab; neutros con un acento; análogos; complementarios; tres saturados sin relación puntúan bajo; celeste y rosa (138°) son complementarios; los pastel combinan mejor que los vivos; un choque en un complemento pesa menos que en una prenda grande; el motivo principal es el del par más visible; colores casi iguales (blanco y blanco roto) penalizan; todo del mismo tono y blanco/negro valen 0,90 y negro con marengo menos; repetir el acento («color.echo»). |
 | `recommendation/FashionRulesTest` | La corbata necesita camisa; nada de verano con invierno (sandalias + plumas, pantalón corto + bufanda); ropa de deporte no va con ropa de vestir ni de noche; las fórmulas clásicas suben la nota y dan motivo; traje completo frente a chaqueta de traje suelta; todo vaquero del mismo lavado; el motor nunca propone una combinación imposible. |
-| `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden. |
+| `recommendation/OutfitEngineTest` | RN-02 (arriba, abajo y calzado); RN-04 (un solo estampado llamativo); RN-05 (formalidad); aviso si falta calzado; RN-07 (frío y calor); prenda fijada; variedad de los 5 outfits; RN-08 (combinación rechazada); RN-09 (prenda de ayer); OE3 (10 «no me gusta» a un color lo bajan en el ranking); el hash de la combinación no depende del orden; el abrigo puede ser un punto más formal que la ocasión pero no menos (blazer de 5 en «Trabajo casual»); con frío, si ningún abrigo encaja, el outfit sale sin abrigo. |
 | `outfit/OutfitApiTest` | Genera outfits completos con puntuación y motivos; en una entrevista solo prendas arregladas; me gusta / me lo pongo / no me gusta (aprende, guarda, suma usos, descarta); **otro usuario recibe 404**; una ocasión inventada se rechaza; sin prendas suficientes se explica qué falta. |
 | `insights/InsightsApiTest` | Propone básicos que faltan y nunca los que ya tiene; un básico descartado no vuelve; cada hueco dice cuántos outfits nuevos daría; cobertura de ocasiones y prendas olvidadas; **outfits de ejemplo con el básico que falta** (hasta 5, de mejor a peor, con una sola pieza marcada como `essentialCode` y el resto prendas del armario; básico inexistente → 404); **sin calzado ninguna ocasión está cubierta y cada una dice qué básico la cubriría** (`missingBasic`, p. ej. un calzado para «día a día»); lo ya cubierto no propone nada. |
 | `tryon/TryOnServiceTest` | Probador (unitario, con Mockito): viste primero lo de abajo y luego lo de arriba por capas, encadenando la imagen y avisando antes de cada prenda; ignora el calzado; pide al servicio que detecte el tipo de foto (`auto`); sin nada que se pueda probar da `tryon.nothingToWear`; sabe si el resultado ya está guardado (otra semilla, otro resultado); si se cancela a medias no sigue ni guarda nada. |
@@ -126,6 +126,12 @@
 - 17/12/2026: Inicio rediseñado como «tu día» (captura en móvil a 390 px con la cuenta demo): outfit de hoy en grande
   sin nota ni desglose, «Me lo pongo» / «Otro», «Dale una vuelta» con la americana sin estrenar y los accesos. Con 6
   prendas solo sale una combinación casual: «Otro» avisa de que no hay más en vez de repetir la misma sin decir nada.
+- 17/12/2026 (fallo encontrado por el usuario y corregido): el blazer de la cuenta demo no salía nunca. Causa: el análisis
+  de la foto le puso formalidad 5 y ninguna ocasión de 2-4 lo admitía. Ahora el abrigo admite un punto por encima: sale
+  en «Trabajo casual», «Cita» y «Oficina» (blazer + polo + vaqueros o pantalón de vestir + zapatillas).
+- 17/12/2026 (fallo encontrado por el usuario y corregido): en Outfits, la fila de ocasiones se cortaba en seco por la
+  derecha en pantallas anchas («Boda (inv…»). Ahora, a partir de 600 px, las ocasiones ocupan varias líneas; en móvil se
+  sigue desplazando con el dedo, con los bordes difuminados y la ocasión elegida centrada. Capturas a 1400 y 390 px.
 - 16/11/2026 (probado por el usuario): con la baja pendiente la app se queda en el perfil, sin barra de navegación ni formularios de edición; exportar funciona; al cancelar vuelve todo.
 
 ---

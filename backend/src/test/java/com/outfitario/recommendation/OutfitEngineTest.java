@@ -173,7 +173,40 @@ class OutfitEngineTest {
 
     // ------------------------------------------------------------------
 
-    private static Request request(Double temperature) {
+    @Test
+    void elAbrigoPuedeSerUnPuntoMasFormalQueLaOcasionPeroNoMenos() {
+        Occasion workCasual = new Occasion("WORK_CASUAL", 2, 4);
+        Item blazer = item(20, Slot.OUTERWEAR, "BLAZER", 5, 3, "CHARCOAL", "#3E3E42", true, 0, "SOLID", "SMART_CASUAL");
+        Item puffer = item(21, Slot.OUTERWEAR, "PUFFER_JACKET", 1, 5, "BLACK", "#1C1C1C", true, 0, "SOLID", "CASUAL");
+        assertThat(OutfitEngine.fitsOccasion(blazer, workCasual)).isTrue();
+        assertThat(OutfitEngine.fitsOccasion(puffer, workCasual)).isFalse();
+        // Una prenda principal de 5 sigue sin valer para una ocasión de 2 a 4
+        assertThat(OutfitEngine.fitsOccasion(SUIT_TROUSERS, workCasual)).isFalse();
+
+        // Con frío, el blazer de 5 aparece en «Trabajo casual» (vaqueros + blazer)
+        Item polo = item(22, Slot.TOP, "POLO", 4, 1, "NAVY", "#1F2A44", true, 0, "SOLID", "SMART_CASUAL");
+        Item jeans = item(23, Slot.BOTTOM, "JEANS", 3, 3, "BLACK", "#1C1C1C", true, 0, "SOLID", "SMART_CASUAL");
+        Item sneakers = item(24, Slot.FOOTWEAR, "SNEAKERS", 3, 3, "WHITE", "#FFFFFF", true, 0, "SOLID", "CASUAL");
+        Result r = OutfitEngine.generate(List.of(polo, jeans, sneakers, blazer),
+                new Request(workCasual, Season.WINTER, null, TODAY, Set.of(), Set.of(), Map.of(), 3));
+        assertThat(r.outfits()).isNotEmpty();
+        assertThat(r.outfits().get(0).items()).contains(blazer);
+    }
+
+    @Test
+    void conFrioSiNingunAbrigoEncajaElOutfitSaleSinAbrigo() {
+        // El único abrigo es de 4 y la camiseta de 1: la diferencia (3) no se permite, pero el outfit no se pierde
+        Item tee = item(30, Slot.TOP, "TSHIRT", 1, 1, "WHITE", "#FFFFFF", true, 0, "SOLID", "CASUAL");
+        Item shorts = item(31, Slot.BOTTOM, "JOGGERS", 1, 3, "GREY", "#8C8C8C", true, 0, "SOLID", "CASUAL");
+        Item sneakers = item(32, Slot.FOOTWEAR, "SNEAKERS", 2, 3, "WHITE", "#FFFFFF", true, 0, "SOLID", "CASUAL");
+        Item coat = item(33, Slot.OUTERWEAR, "WOOL_COAT", 4, 5, "CAMEL", "#C19A6B", true, 0, "SOLID", "CLASSIC");
+        Result r = OutfitEngine.generate(List.of(tee, shorts, sneakers, coat),
+                new Request(CASUAL, Season.WINTER, 5.0, TODAY, Set.of(), Set.of(), Map.of(), 3));
+        assertThat(r.outfits()).isNotEmpty();
+        assertThat(r.outfits().get(0).items()).doesNotContain(coat);
+    }
+
+        private static Request request(Double temperature) {
         return request(temperature, 5);
     }
 
