@@ -3031,7 +3031,8 @@ Antes de puntuar, se descartan las combinaciones que un estilista nunca propondr
 
 - Estructura válida: arriba + abajo o pieza única, y un único calzado.
 - Como máximo un estampado llamativo, y la suma de intensidades de los estampados no supera 3.
-- Diferencia de formalidad entre prendas ≤ 2, y todas dentro del rango de la ocasión.
+- Diferencia de formalidad entre prendas ≤ 2, y todas dentro del rango de la ocasión. Los complementos admiten ±1 y la prenda de abrigo un punto por encima (nunca por debajo): un blazer sobre vaqueros es la fórmula del *smart casual*.
+- Si hace frío la prenda de abrigo es obligatoria, pero si ninguna encaja con un outfit (y no hay una fijada), el outfit se conserva sin ella.
 - Como máximo 3 colores con tono (no neutros).
 - Ninguna pareja de prendas que no tenga sentido junta, según su tipo (`FashionRules`): corbata sin camisa, prendas de pleno verano (sandalias, pantalón corto) con prendas de invierno (plumas, parka, abrigo de lana, gorro, bufanda, botas altas), ropa de deporte con prendas de vestir o de noche, traje con chándal o ropa técnica, gorra con blazer o abrigo, cinturón con chándal o mallas, etc. Al ir por categoría, la regla se mantiene aunque el usuario cambie la formalidad de la prenda.
 - Adecuación térmica: nada de prendas de abrigo 4-5 por encima de 26 °C.
