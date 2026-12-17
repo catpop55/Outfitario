@@ -72,7 +72,9 @@ class ShopScanApiTest {
         assertThat(JsonPath.<String>read(body, "$.verdict")).isEqualTo("NOT_RECOMMENDED");
         assertThat(JsonPath.<Integer>read(body, "$.similar.length()")).isEqualTo(1);
         assertThat(JsonPath.<String>read(body, "$.similar[0].name")).isEqualTo("Camisa oxford azul claro");
-        assertThat(JsonPath.<List<String>>read(body, "$.cons")).contains("shop.similar:1");
+        assertThat(JsonPath.<List<String>>read(body, "$.cons")).contains("shop.duplicate:1");
+        // Los outfits que permitiría ya se pueden hacer con la camisa que tiene: no son nuevos
+        assertThat(JsonPath.<Integer>read(body, "$.newOutfits")).isZero();
         assertThat(JsonPath.<String>read(body, "$.candidate.status")).isEqualTo("CANDIDATE");
     }
 

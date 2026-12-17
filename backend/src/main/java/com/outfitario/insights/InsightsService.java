@@ -43,6 +43,10 @@ public class InsightsService {
     private static final int MAX_GAPS = 5;
     /** Por debajo de esta distancia CIEDE2000 dos colores son «el mismo» a efectos de armario. */
     public static final double SAME_COLOR_DELTA_E = 10;
+    /** Por debajo de esta distancia entre mezclas de color, dos prendas de la misma categoría son «parecidas». */
+    public static final double ALIKE_PALETTE_DELTA_E = 20;
+    /** Un color cuenta como «de la prenda» si ocupa al menos este porcentaje (un polo negro y marino es las dos cosas). */
+    public static final int SIGNIFICANT_SHARE = 30;
     private static final int FORGOTTEN_DAYS = 90;
 
     public record GapDto(String code, String categoryCode, Slot slot, String colorCode, String colorHex,
@@ -221,7 +225,39 @@ public class InsightsService {
     public static boolean owns(List<Garment> wardrobe, EssentialItem b) {
         return wardrobe.stream()
                 .filter(g -> g.getCategory().getId().equals(b.getCategory().getId()))
-                .anyMatch(g -> b.getColor() == null || sameColor(primaryColor(g), b.getColor()));
+                .anyMatch(g -> b.getColor() == null || hasColor(g, b.getColor()));
+    }
+
+    /**
+     * ¿Tiene la prenda este color como uno de sus colores importantes? No basta con mirar el principal: el análisis
+     * de dos fotos de la misma prenda puede dar «negro 53 % + marino 47 %» en una y «marino 54 % + negro 46 %» en otra.
+     */
+    public static boolean hasColor(Garment g, Color c) {
+        return g.getColors().stream()
+                .filter(gc -> gc.isPrimary() || gc.getPercentage() >= SIGNIFICANT_SHARE)
+                .anyMatch(gc -> sameColor(gc.getColor(), c));
+    }
+
+    /**
+     * Distancia entre las mezclas de color de dos prendas (CIEDE2000, 0 = misma mezcla). Para cada color de una se
+     * busca el más cercano de la otra y se pondera por su porcentaje; se toma el peor de los dos sentidos.
+     * Así «negro 53 % + marino 47 %» y «marino 54 % + negro 46 %» dan 0, aunque el color principal sea distinto.
+     */
+    public static double paletteDistance(Garment a, Garment b) {
+        if (a.getColors().isEmpty() || b.getColors().isEmpty()) return Double.MAX_VALUE;
+        return Math.max(directedDistance(a, b), directedDistance(b, a));
+    }
+
+    private static double directedDistance(Garment from, Garment to) {
+        double sum = 0, weight = 0;
+        for (GarmentColor x : from.getColors()) {
+            double nearest = to.getColors().stream()
+                    .mapToDouble(y -> ColorMath.deltaE2000(ColorMath.lab(x.getColor().getHex()), ColorMath.lab(y.getColor().getHex())))
+                    .min().orElse(Double.MAX_VALUE);
+            sum += x.getPercentage() * nearest;
+            weight += x.getPercentage();
+        }
+        return weight == 0 ? Double.MAX_VALUE : sum / weight;
     }
 
     public static boolean sameColor(Color a, Color b) {

@@ -1,6 +1,5 @@
 package com.outfitario.shop;
 
-import com.outfitario.catalog.Color;
 import com.outfitario.catalog.EssentialItem;
 import com.outfitario.catalog.EssentialItemRepository;
 import com.outfitario.catalog.PatternRepository;
@@ -78,26 +77,36 @@ public class ShopScanService {
         Snapshot snapshot = simulator.snapshot(user);
         Simulation sim = simulator.simulate(snapshot, OutfitMapper.toItem(candidate));
         double compatibility = round(sim.best().stream().mapToDouble(Candidate::score).average().orElse(0));
-        int newOutfits = sim.newOutfits();
-        List<Garment> similar = snapshot.garments().stream().filter(g -> isSimilar(g, candidate)).toList();
+        // «Casi igual»: misma categoría, misma mezcla de colores y estampado de la misma intensidad.
+        // «Parecido»: misma categoría y colores cercanos. Se enseñan los dos, primero los casi iguales.
+        List<Garment> twins = snapshot.garments().stream().filter(g -> isSimilar(g, candidate)).toList();
+        List<Garment> alike = snapshot.garments().stream().filter(g -> !twins.contains(g) && isAlike(g, candidate)).toList();
+        List<Garment> similar = new ArrayList<>(twins);
+        similar.addAll(alike);
+        boolean duplicate = !twins.isEmpty();
+        // Con una casi igual en el armario, los outfits que permitiría ya se pueden hacer con la tuya: no son nuevos
+        int newOutfits = duplicate ? 0 : sim.newOutfits();
         Optional<EssentialItem> gap = coveredGap(snapshot.garments(), candidate, user.getFashionPreference());
         Double costPerUse = price == null ? null
                 : round(price.doubleValue() / Math.min(60, 4 + 2 * newOutfits));   // usos al año estimados
 
         // Veredicto (tabla del apartado 7.10)
-        boolean duplicate = !similar.isEmpty() && gap.isEmpty();
         Verdict verdict = newOutfits < 3 || compatibility < 55 || duplicate ? Verdict.NOT_RECOMMENDED
-                : newOutfits >= 8 && compatibility >= 70 ? Verdict.RECOMMENDED
-                : Verdict.CONSIDER;
+                : newOutfits >= 8 && compatibility >= 70 && alike.isEmpty() ? Verdict.RECOMMENDED
+                : Verdict.CONSIDER;   // con algo parecido en el armario, como mucho «piénsatelo»
 
         List<String> pros = new ArrayList<>();
         List<String> cons = new ArrayList<>();
-        (newOutfits >= 3 ? pros : cons).add((newOutfits >= 3 ? "shop.newOutfits:" : "shop.fewOutfits:") + newOutfits);
+        if (duplicate) {
+            cons.add("shop.duplicate:" + twins.size());
+        } else {
+            (newOutfits >= 3 ? pros : cons).add((newOutfits >= 3 ? "shop.newOutfits:" : "shop.fewOutfits:") + newOutfits);
+        }
         if (compatibility >= 70) pros.add("shop.highCompatibility:" + Math.round(compatibility));
         if (compatibility < 55) cons.add("shop.lowCompatibility:" + Math.round(compatibility));
         gap.ifPresent(b -> pros.add("shop.coversGap:" + b.getCategory().getCode()
                 + (b.getColor() == null ? "" : "+" + b.getColor().getCode())));
-        if (!similar.isEmpty()) cons.add("shop.similar:" + similar.size());
+        if (!alike.isEmpty()) cons.add("shop.alike:" + alike.size());
         if (costPerUse != null && costPerUse <= 2) pros.add("shop.lowCostPerUse:" + costPerUse);
         if (costPerUse != null && costPerUse >= 6) cons.add("shop.highCostPerUse:" + costPerUse);
 
@@ -129,7 +138,7 @@ public class ShopScanService {
         scan.setPrice(price);
         scan.setCompatibilityScore(BigDecimal.valueOf(compatibility).setScale(2, RoundingMode.HALF_UP));
         scan.setNewOutfitsCount(newOutfits);
-        scan.setSimilarGarmentsCount(similar.size());
+        scan.setSimilarGarmentsCount(twins.size());
         scan.setVerdict(verdict);
         scan.setAnalysis(analysis);
         scan.setCreatedAt(now);
@@ -195,21 +204,26 @@ public class ShopScanService {
 
     // ------------------------------------------------------------------
 
-    /** Misma categoría, mismo color principal (ΔE2000 < 10) y estampado de la misma intensidad. */
+    /** Casi igual: misma categoría, misma mezcla de colores (distancia < 10) y estampado de la misma intensidad. */
     static boolean isSimilar(Garment g, Garment candidate) {
         int boldness = g.getPattern() == null ? 0 : g.getPattern().getBoldness();
         int candidateBoldness = candidate.getPattern() == null ? 0 : candidate.getPattern().getBoldness();
         return g.getCategory().getId().equals(candidate.getCategory().getId())
                 && boldness == candidateBoldness
-                && InsightsService.sameColor(InsightsService.primaryColor(g), InsightsService.primaryColor(candidate));
+                && InsightsService.paletteDistance(g, candidate) < InsightsService.SAME_COLOR_DELTA_E;
+    }
+
+    /** Parecido: misma categoría y colores cercanos (distancia < 20), aunque cambie el estampado. */
+    static boolean isAlike(Garment g, Garment candidate) {
+        return g.getCategory().getId().equals(candidate.getCategory().getId())
+                && InsightsService.paletteDistance(g, candidate) < InsightsService.ALIKE_PALETTE_DELTA_E;
     }
 
     /** ¿Coincide con un básico que el usuario aún no tiene? (categoría + color) */
     private Optional<EssentialItem> coveredGap(List<Garment> wardrobe, Garment candidate, FashionPreference preference) {
-        Color color = InsightsService.primaryColor(candidate);
         return essentials.findByActiveTrue().stream()
                 .filter(b -> b.getCategory().getId().equals(candidate.getCategory().getId()))
-                .filter(b -> b.getColor() == null || InsightsService.sameColor(color, b.getColor()))
+                .filter(b -> b.getColor() == null || InsightsService.hasColor(candidate, b.getColor()))
                 .filter(b -> InsightsService.suits(b, preference))
                 .filter(b -> !InsightsService.owns(wardrobe, b))
                 .min(Comparator.comparingInt(EssentialItem::getPriority));
