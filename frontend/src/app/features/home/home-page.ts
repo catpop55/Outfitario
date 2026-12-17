@@ -7,7 +7,7 @@ import { Me, MeApi } from '../../core/api/me.api';
 import { Outfit, OutfitApi } from '../../core/api/outfit.api';
 import { messageKeyOf } from '../../core/http/problem';
 import { GarmentThumb } from '../../shared/garment/garment-thumb';
-import { ReasonPipe } from '../../shared/i18n/reason.pipe';
+import { TodayLook } from './today-look';
 
 /** Prendas que se ven en el outfit del día (los complementos se quedan en Outfits, con el detalle). */
 const MAIN_SLOTS: Slot[] = ['OUTERWEAR', 'MIDLAYER', 'TOP', 'ONE_PIECE', 'BOTTOM', 'FOOTWEAR'];
@@ -24,7 +24,7 @@ const BATCH = 5;
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, GarmentThumb, ReasonPipe],
+  imports: [RouterLink, TranslocoPipe, GarmentThumb, TodayLook],
   host: { class: 'page' },
   template: `
     <div class="topbar">
@@ -37,63 +37,40 @@ const BATCH = 5;
 
     <main class="page-content">
       <header class="hello">
-        <h1>Hola{{ me() ? ', ' + me()!.displayName : '' }} 👋</h1>
-        <p>{{ today }}</p>
+        <p class="kicker">{{ today }}</p>
+        <h1>Hola{{ me() ? ', ' : '' }}<em>{{ me()?.displayName }}</em></h1>
       </header>
 
       @if (me(); as m) {
         @if (m.stats.garments < 3) {
-          <section class="card start">
+          <section class="paper start">
             <h2>Empieza por tu armario</h2>
             <p>Hazle una foto a algo de arriba, algo de abajo y unos zapatos, y te propondremos tu primer outfit.</p>
-            <a class="btn btn-primary" routerLink="/armario">Añadir prendas</a>
+            <a class="ink-btn" routerLink="/armario">Añadir prendas</a>
           </section>
         }
         @if (m.stats.drafts > 0) {
-          <a class="alert alert-info drafts" routerLink="/armario">
-            Tienes {{ m.stats.drafts }} {{ m.stats.drafts === 1 ? 'prenda' : 'prendas' }} sin terminar de revisar →
+          <a class="paper drafts" routerLink="/armario">
+            Tienes {{ m.stats.drafts }} {{ m.stats.drafts === 1 ? 'prenda' : 'prendas' }} sin terminar de revisar <span aria-hidden="true">→</span>
           </a>
         }
       }
 
-      <section class="today" aria-labelledby="today-title">
-        <p class="eyebrow" id="today-title">{{ worn() ? 'Hoy llevas' : 'Hoy te pondría…' }}</p>
-        @if (loading()) {
-          <div class="loading" role="status"><div class="spinner spinner-dark"></div>Eligiendo qué ponerte…</div>
-        } @else if (problem(); as key) {
-          <p class="alert alert-error" role="alert">{{ key | transloco }}</p>
-        } @else if (current(); as o) {
-          <ul class="look" [class.many]="pieces().length > 4" aria-label="Prendas del outfit de hoy">
-            @for (g of pieces(); track g.id) {
-              <li>
-                <a [routerLink]="['/armario', g.id]">
-                  <app-garment-thumb [garment]="g" />
-                  <span>{{ g.name || ('catalog.category.' + g.categoryCode | transloco) }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-          @if (o.reasons.length) {
-            <p class="why">{{ o.reasons[0] | reason }}</p>
-          }
-          @if (worn()) {
-            <p class="done">✓ Apuntado. ¡A disfrutarlo!</p>
-          } @else {
-            <div class="actions">
-              <button type="button" class="btn btn-primary" (click)="wear()" [disabled]="busy()">Me lo pongo</button>
-              <button type="button" class="btn btn-ghost" (click)="next()" [disabled]="busy()">Otro ↻</button>
-            </div>
-          }
-        } @else {
-          <p class="empty">Cuando tengas una parte de arriba, una de abajo (o un vestido) y calzado, aquí verás tu outfit del día.</p>
-        }
-      </section>
+      @if (problem(); as key) {
+        <p class="alert alert-error look-error" role="alert">{{ key | transloco }}</p>
+      } @else {
+        <app-today-look [outfit]="current()" [pieces]="pieces()" [loading]="loading()" [worn]="worn()" [busy]="busy()"
+                        [counter]="!worn() && ideas().length > 1 ? index() + 1 + '/' + ideas().length : null"
+                        (wear)="wear()" (again)="next()" />
+      }
       <a class="more" routerLink="/outfits">Más ideas, por ocasión y tiempo →</a>
 
       @if (forgotten(); as f) {
-        <h2 class="section-title">Dale una vuelta</h2>
-        <a class="card forgotten" [routerLink]="['/outfits']" [queryParams]="{ prenda: f.garment.id }">
-          <app-garment-thumb class="thumb" [garment]="f.garment" />
+        <h2 class="rubric">Dale una vuelta</h2>
+        <a class="paper forgotten" [routerLink]="['/outfits']" [queryParams]="{ prenda: f.garment.id }">
+          <span class="frame">
+            @if (f.garment.cutoutUrl; as url) { <img [src]="url" alt="" /> } @else { <app-garment-thumb class="flat" [garment]="f.garment" /> }
+          </span>
           <span class="text">
             <strong>{{ f.garment.name || ('catalog.category.' + f.garment.categoryCode | transloco) }}</strong>
             <small>{{ f.days === null ? 'Aún no la has estrenado' : 'No te la pones desde hace ' + f.days + ' días' }}</small>
@@ -102,26 +79,28 @@ const BATCH = 5;
         </a>
       }
 
-      <h2 class="section-title">Te puede interesar</h2>
+      <h2 class="rubric">Te puede interesar</h2>
       <div class="shortcuts">
-        <a class="card shortcut" routerLink="/que-me-falta">
-          <span aria-hidden="true">🧩</span>
+        <a class="paper shortcut" routerLink="/que-me-falta">
+          <span class="tag">Armario</span>
           <strong>¿Qué me falta?</strong>
           <small>Los básicos que más outfits nuevos te darían</small>
+          <span class="arrow" aria-hidden="true">→</span>
         </a>
-        <a class="card shortcut" routerLink="/tienda">
-          <span aria-hidden="true">🛍️</span>
+        <a class="paper shortcut" routerLink="/tienda">
+          <span class="tag">Compras</span>
           <strong>Modo tienda</strong>
           <small>Hazle una foto antes de comprar</small>
+          <span class="arrow" aria-hidden="true">→</span>
         </a>
       </div>
 
       @if (me(); as m) {
-        <p class="stats">
-          <a routerLink="/armario"><strong>{{ m.stats.garments }}</strong> prendas</a> ·
-          <a routerLink="/outfits"><strong>{{ m.stats.savedOutfits }}</strong> outfits guardados</a> ·
-          <a routerLink="/perfil"><strong>{{ m.stats.timesWorn }}</strong> usos anotados</a>
-        </p>
+        <nav class="stats" aria-label="Tu armario en números">
+          <a routerLink="/armario"><span class="n">{{ m.stats.garments }}</span><span class="l">Prendas</span></a>
+          <a routerLink="/outfits"><span class="n">{{ m.stats.savedOutfits }}</span><span class="l">Outfits guardados</span></a>
+          <a routerLink="/perfil"><span class="n">{{ m.stats.timesWorn }}</span><span class="l">Usos anotados</span></a>
+        </nav>
       }
     </main>
 
@@ -130,63 +109,56 @@ const BATCH = 5;
     }
   `,
   styles: `
-    .hello h1 { font-size: 26px; }
-    .hello p { margin: 4px 0 0; color: var(--c-text-2); }
-    .hello p::first-letter { text-transform: uppercase; }
-    .profile-link {
-      display: flex; align-items: center; gap: 8px; color: var(--c-primary-dark); font-weight: 600;
-      font-size: 14px; text-decoration: none;
-    }
+    /* Mismo papel, tinta y letra serif que «El look de hoy», para que Inicio se lea como una sola revista */
+    :host { --ink: #1f1a24; --paper: #fbf8f4; --line: #ece4dc; --serif: 'Didot', 'Bodoni 72', 'Playfair Display', 'Times New Roman', Georgia, serif; }
+    .profile-link { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; }
     .avatar {
       display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
-      background: var(--c-primary); color: #fff; font-weight: 700; font-size: 16px;
+      background: var(--ink); color: #fff; font-family: var(--serif); font-size: 18px;
     }
-    .start { margin-top: 16px; padding: 16px; h2 { font-size: 18px; } p { margin: 6px 0 12px; color: var(--c-text-2); } }
-    .drafts { display: block; margin-top: 16px; text-decoration: none; }
-
-    /* Outfit del día: un bloque visual grande, sin nota ni desglose (eso está en Outfits) */
-    .today {
-      margin-top: 20px; padding: 18px 16px 16px; border-radius: var(--radius-l, 20px);
-      background: linear-gradient(160deg, var(--c-primary) 0%, var(--c-primary-dark) 100%); color: #fff;
-      box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
+    .kicker, .rubric, .tag, .stats .l, .more, .link {
+      font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
     }
-    .eyebrow { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-    .look {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none;
-      a { display: grid; gap: 6px; color: #fff; text-decoration: none; }
-      app-garment-thumb { aspect-ratio: 3 / 4; border: 0; border-radius: 14px; }
-      span { font-size: 12px; line-height: 1.25; text-align: center; opacity: .9;
-             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kicker { margin: 0; color: var(--c-text-2); }
+    .hello h1 { margin: 4px 0 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; em { color: var(--c-accent); } }
+    .paper { display: block; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); color: var(--ink); text-decoration: none; }
+    .start { margin-top: 16px; padding: 18px; h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; } p { margin: 6px 0 14px; color: var(--c-text-2); } }
+    .ink-btn {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px;
+      background: var(--ink); color: #fff; font-weight: 700; text-decoration: none;
     }
-    .look.many { grid-template-columns: repeat(3, 1fr); }
-    .why { margin: 14px 0 0; font-size: 15px; line-height: 1.4; }
-    .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 14px; }
-    .actions .btn-primary { background: #fff; color: var(--c-primary-dark); border-color: #fff; }
-    .actions .btn-ghost { color: #fff; border-color: rgb(255 255 255 / 60%); background: transparent; }
-    .done { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--radius-m); background: rgb(255 255 255 / 16%); font-weight: 600; }
-    .today .loading { color: #fff; }
-    .today .empty { margin: 0; opacity: .9; }
-    .more { display: block; margin: 10px 2px 0; text-align: right; font-size: 14px; font-weight: 600; color: var(--c-primary-dark); }
-
+    .drafts { margin-top: 16px; padding: 12px 16px; font-weight: 600; background: #f1e7da; }
+    .look-error { margin-top: 20px; }
+    .more { display: block; margin: 12px 4px 0; text-align: right; text-decoration: underline; text-underline-offset: 4px; }
+    .rubric { display: flex; align-items: center; gap: 12px; margin: 28px 0 12px; &::after { content: ''; flex: 1; border-top: 1px solid var(--ink); } }
     .forgotten {
-      display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px;
-      color: inherit; text-decoration: none;
-      .thumb { width: 76px; }
-      .text { display: grid; gap: 2px; }
-      strong { color: var(--c-text); }
-      small { color: var(--c-text-2); }
-      .link { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--c-primary-dark); }
+      display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; padding: 12px;
+      .text { display: grid; gap: 4px; }
+      strong { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; }
+      small { color: var(--c-text-2); font-style: italic; }
+      .link { margin-top: 4px; color: var(--c-accent); }
     }
-    .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .frame {
+      display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 12%; border-radius: 12px; background: #f1e7da;
+      img, .flat { width: 100%; height: 100%; } img { object-fit: contain; filter: drop-shadow(0 6px 8px rgb(50 35 30 / 20%)); }
+      .flat { aspect-ratio: auto; border: 0; background: transparent; }
+    }
+    .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .shortcut {
-      display: grid; gap: 2px; padding: 12px; color: inherit; text-decoration: none;
-      span { font-size: 24px; } strong { color: var(--c-primary-dark); } small { color: var(--c-text-2); font-size: 12px; }
+      position: relative; display: grid; align-content: start; gap: 4px; padding: 14px 14px 36px;
+      &:nth-child(1) { background: #e7e3ee; } &:nth-child(2) { background: #e5ebe4; }
+      strong { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.1; }
+      small { color: var(--c-text-2); font-size: 13px; }
+      .tag { color: var(--c-text-2); font-size: 10px; }
+      .arrow { position: absolute; right: 14px; bottom: 10px; font-size: 18px; }
     }
+    .paper:hover { border-color: var(--ink); }
     .stats {
-      margin: 20px 0 0; text-align: center; font-size: 13px; color: var(--c-text-2);
-      a { color: inherit; text-decoration: none; } strong { color: var(--c-primary-dark); }
+      display: grid; grid-template-columns: repeat(3, 1fr); margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--ink);
+      a { text-align: center; color: inherit; text-decoration: none; } a + a { border-left: 1px solid var(--line); }
+      .n { display: block; font-family: var(--serif); font-size: 30px; line-height: 1; color: var(--ink); }
+      .l { display: block; margin-top: 6px; font-size: 10px; color: var(--c-text-2); }
     }
-    .loading { padding: 32px 0; text-align: center; color: var(--c-text-2); }
   `,
 })
 export class HomePage implements OnInit {

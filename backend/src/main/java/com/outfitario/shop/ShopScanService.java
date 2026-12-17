@@ -2,6 +2,7 @@ package com.outfitario.shop;
 
 import com.outfitario.catalog.EssentialItem;
 import com.outfitario.catalog.EssentialItemRepository;
+import com.outfitario.catalog.Occasion;
 import com.outfitario.catalog.PatternRepository;
 import com.outfitario.common.DomainException;
 import com.outfitario.common.NotFoundException;
@@ -76,6 +77,21 @@ public class ShopScanService {
 
         Snapshot snapshot = simulator.snapshot(user);
         Simulation sim = simulator.simulate(snapshot, OutfitMapper.toItem(candidate));
+        // Ocasiones que van con la formalidad de la prenda sin margen (una americana no es «para clase»,
+        // aunque el motor la admita como capa algo más arreglada), con algún outfit bueno
+        List<String> suited = snapshot.occasions().stream()
+                .filter(o -> candidate.getFormality() >= o.getMinFormality() && candidate.getFormality() <= o.getMaxFormality())
+                .map(Occasion::getCode)
+                .filter(code -> sim.bestByOccasion().getOrDefault(code, 0.0) >= OutfitSimulator.GOOD_SCORE)
+                .toList();
+        List<String> idealFor = suited.stream()
+                .sorted(Comparator.comparingDouble((String code) -> sim.bestByOccasion().get(code)).reversed())
+                .limit(3).toList();
+        // Ocasiones para las que hoy no tiene ningún outfit bueno y con esta prenda sí
+        Map<String, Double> coverage = simulator.coverage(snapshot);
+        List<String> newOccasions = suited.stream()
+                .filter(code -> coverage.get(code) == null || coverage.get(code) < OutfitSimulator.GOOD_SCORE)
+                .toList();
         double compatibility = round(sim.best().stream().mapToDouble(Candidate::score).average().orElse(0));
         // «Casi igual»: misma categoría, misma mezcla de colores y estampado de la misma intensidad.
         // «Parecido»: misma categoría y colores cercanos. Se enseñan los dos, primero los casi iguales.
@@ -87,12 +103,16 @@ public class ShopScanService {
         // Con una casi igual en el armario, los outfits que permitiría ya se pueden hacer con la tuya: no son nuevos
         int newOutfits = duplicate ? 0 : sim.newOutfits();
         Optional<EssentialItem> gap = coveredGap(snapshot.garments(), candidate, user.getFashionPreference());
+        // Coste por puesta (interno, no se enseña): precio ÷ usos al año estimados. Solo sirve para decir con palabras
+        // si le sacaría partido por lo que cuesta, y para no llamar «buena compra» a algo caro que se pondría poco.
         Double costPerUse = price == null ? null
-                : round(price.doubleValue() / Math.min(60, 4 + 2 * newOutfits));   // usos al año estimados
+                : round(price.doubleValue() / Math.min(60, 4 + 2 * newOutfits));
+        boolean goodValue = costPerUse != null && costPerUse <= 2;
+        boolean poorValue = costPerUse != null && costPerUse >= 6;
 
         // Veredicto (tabla del apartado 7.10)
         Verdict verdict = newOutfits < 3 || compatibility < 55 || duplicate ? Verdict.NOT_RECOMMENDED
-                : newOutfits >= 8 && compatibility >= 70 && alike.isEmpty() ? Verdict.RECOMMENDED
+                : newOutfits >= 8 && compatibility >= 70 && alike.isEmpty() && !poorValue ? Verdict.RECOMMENDED
                 : Verdict.CONSIDER;   // con algo parecido en el armario, como mucho «piénsatelo»
 
         List<String> pros = new ArrayList<>();
@@ -107,8 +127,8 @@ public class ShopScanService {
         gap.ifPresent(b -> pros.add("shop.coversGap:" + b.getCategory().getCode()
                 + (b.getColor() == null ? "" : "+" + b.getColor().getCode())));
         if (!alike.isEmpty()) cons.add("shop.alike:" + alike.size());
-        if (costPerUse != null && costPerUse <= 2) pros.add("shop.lowCostPerUse:" + costPerUse);
-        if (costPerUse != null && costPerUse >= 6) cons.add("shop.highCostPerUse:" + costPerUse);
+        if (goodValue) pros.add("shop.goodValue");
+        if (poorValue) cons.add("shop.poorValue");
 
         Map<Long, Garment> byId = new HashMap<>();
         snapshot.garments().forEach(g -> byId.put(g.getId(), g));
@@ -128,6 +148,8 @@ public class ShopScanService {
         analysis.put("similar", similar.stream().map(Garment::getPublicId).toList());
         analysis.put("outfits", outfits);
         analysis.put("costPerUse", costPerUse);
+        analysis.put("idealFor", idealFor);
+        analysis.put("newOccasions", newOccasions);
         analysis.put("algorithmVersion", OutfitEngine.VERSION);
 
         Instant now = Instant.now(clock);
@@ -256,15 +278,23 @@ public class ShopScanService {
                     return new ShopOutfit(((Number) o.get("score")).doubleValue(), (List<String>) o.get("reasons"), pieces);
                 })
                 .toList();
-        Object cost = a.get("costPerUse");
         return new ShopScanResponse(scan.getPublicId(),
                 scan.getCandidate() == null ? null : garmentMapper.toResponse(scan.getCandidate()),
                 scan.getPrice(), scan.getStoreName(), scan.getVerdict(),
                 scan.getCompatibilityScore() == null ? 0 : scan.getCompatibilityScore().doubleValue(),
-                scan.getNewOutfitsCount(), cost == null ? null : ((Number) cost).doubleValue(), similar,
-                (String) a.get("coversGap"), (List<String>) a.getOrDefault("pros", List.of()),
-                (List<String>) a.getOrDefault("cons", List.of()), outfits, scan.getDecision(),
+                scan.getNewOutfitsCount(), (List<String>) a.getOrDefault("idealFor", List.of()),
+                (List<String>) a.getOrDefault("newOccasions", List.of()), similar,
+                (String) a.get("coversGap"), withoutPrices((List<String>) a.getOrDefault("pros", List.of())),
+                withoutPrices((List<String>) a.getOrDefault("cons", List.of())), outfits, scan.getDecision(),
                 scan.getCreatedAt(), scan.getExpiresAt());
+    }
+
+    /** Los escaneos antiguos guardaban el coste por puesta con su importe: se enseñan con las frases nuevas, sin cifra. */
+    private static List<String> withoutPrices(List<String> reasons) {
+        return reasons.stream()
+                .map(r -> r.startsWith("shop.lowCostPerUse:") ? "shop.goodValue"
+                        : r.startsWith("shop.highCostPerUse:") ? "shop.poorValue" : r)
+                .toList();
     }
 
     private static double round(double v) {

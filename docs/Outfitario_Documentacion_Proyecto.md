@@ -3224,11 +3224,13 @@ para cada ocasión habitual del usuario sin ningún outfit posible:
 | Prendas casi iguales | Prendas ACTIVE de la misma categoría, distancia entre mezclas < 10 y estampado de la misma intensidad. |
 | Prendas parecidas | Misma categoría y distancia entre mezclas < 20 (p. ej. polo negro y polo gris marengo). |
 | Cubre un hueco | Coincide con un básico pendiente (categoría + uno de sus colores importantes). |
-| Coste por uso estimado | precio ÷ usos al año estimados, con usos = min(60, 4 + 2 × outfits nuevos). |
+| Ideal para | Hasta 3 ocasiones con la mejor nota con la candidata (≥ 60), contando solo las que van con su formalidad sin margen: una americana (4) puede salir en outfits de clase como capa, pero no es «ideal para clase». |
+| Ocasiones nuevas | De esas ocasiones, las que hoy no tienen ningún outfit ≥ 60 con el armario actual: «Ahora no tienes con qué ir a: Entrevista de trabajo. Con esta prenda, sí». |
+| Coste por uso estimado (interno) | precio ÷ usos al año estimados, con usos = min(60, 4 + 2 × outfits nuevos). No se enseña la cifra: ≤ 2 € da el motivo «por lo que cuesta, le sacarías mucho partido» y ≥ 6 € «para lo que cuesta, te la pondrías poco», que además impide el veredicto «compra recomendada». |
 
 | Veredicto | Condición |
 |---|---|
-| Compra recomendada | Outfits nuevos ≥ 8 y compatibilidad ≥ 70, sin prendas casi iguales ni parecidas. |
+| Compra recomendada | Outfits nuevos ≥ 8 y compatibilidad ≥ 70, sin prendas casi iguales ni parecidas, y sin salir cara por puesta. |
 | No recomendada | Outfits nuevos < 3, compatibilidad < 55, o ya tienes algo casi igual. |
 | Piénsatelo | Resto de casos, con los motivos a favor y en contra. |
 

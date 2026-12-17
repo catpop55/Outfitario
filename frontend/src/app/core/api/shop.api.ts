@@ -18,7 +18,10 @@ export interface ShopScan {
   /** Media de los 5 mejores outfits con la prenda (0-100). */
   compatibility: number;
   newOutfits: number;
-  costPerUse: number | null;
+  /** Hasta 3 ocasiones donde mejor encaja (solo las que van con su formalidad). */
+  idealFor: string[];
+  /** Ocasiones para las que hoy no tiene con qué vestirse y con la prenda sí. */
+  newOccasions: string[];
   similar: Garment[];
   coversGap: string | null;
   pros: string[];

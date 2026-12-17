@@ -84,7 +84,11 @@ class ShopScanApiTest {
 
         assertThat(JsonPath.<String>read(body, "$.coversGap")).isEqualTo("WHITE_SHIRT");
         assertThat(JsonPath.<Integer>read(body, "$.newOutfits")).isPositive();
-        assertThat(JsonPath.<Double>read(body, "$.costPerUse")).isPositive();
+        // Para qué es ideal (máx. 3, solo ocasiones de su formalidad), en vez del coste por puesta (interno)
+        List<String> ideal = JsonPath.read(body, "$.idealFor");
+        assertThat(ideal).isNotEmpty().hasSizeLessThanOrEqualTo(3);
+        assertThat(JsonPath.<List<String>>read(body, "$.newOccasions")).isNotNull();
+        assertThat(body).doesNotContain("costPerUse").doesNotContain("CostPerUse");
         assertThat(JsonPath.<String>read(body, "$.verdict")).isIn("RECOMMENDED", "CONSIDER");
         String id = JsonPath.read(body, "$.id");
         String candidate = JsonPath.read(body, "$.candidate.id");
@@ -100,6 +104,16 @@ class ShopScanApiTest {
                 .andExpect(jsonPath("$.candidate.source").value("SHOP_SCAN"));
         mvc.perform(post("/api/v1/shop-scans/" + id + "/purchase").header("Authorization", demo))
                 .andExpect(status().is(422));
+    }
+
+    @Test
+    void unaAmericanaNoEsParaClaseNiParaLaPlaya() throws Exception {
+        String body = scan(0x1F2A44, "BLAZER", "89");   // americana marino (formalidad 4)
+
+        List<String> ideal = JsonPath.read(body, "$.idealFor");
+        List<String> nuevas = JsonPath.read(body, "$.newOccasions");
+        assertThat(ideal).doesNotContain("UNIVERSITY", "TRAVEL", "CASUAL_DAY", "BEACH", "SPORT");
+        assertThat(nuevas).doesNotContain("UNIVERSITY", "TRAVEL", "CASUAL_DAY", "BEACH", "SPORT");
     }
 
     @Test

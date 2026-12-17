@@ -21,8 +21,6 @@ const PARAMS: Record<string, ParamKind[]> = {
   'pattern.statement': ['catalog.pattern'],
   'rotation.forgotten': ['catalog.category'],
   'shop.coversGap': ['catalog.category', 'catalog.color'],
-  'shop.lowCostPerUse': ['number'],
-  'shop.highCostPerUse': ['number'],
 };
 
 /**

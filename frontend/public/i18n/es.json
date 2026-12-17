@@ -319,8 +319,8 @@
       "similar": "Ya tienes algo casi igual ({{a}})",
       "duplicate": "Ya tienes una casi igual en tu armario: los outfits que permite ya los puedes hacer con la tuya",
       "alike": "Tienes algo parecido en tu armario ({{a}})",
-      "lowCostPerUse": "Saldría a unos {{a}} € por puesta",
-      "highCostPerUse": "Saldría caro: unos {{a}} € por puesta"
+      "goodValue": "Por lo que cuesta, le sacarías mucho partido",
+      "poorValue": "Para lo que cuesta, te la pondrías poco"
     }
   },
   "criteria": {
